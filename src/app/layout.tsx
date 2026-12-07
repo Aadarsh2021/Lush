@@ -24,9 +24,6 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const faviconSvg =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2308090B'/%3E%3Crect x='0.5' y='0.5' width='63' height='63' rx='7.5' fill='none' stroke='%2329251E'/%3E%3Cpath d='M21 17v25h22' fill='none' stroke='%23F5F1E8' stroke-width='4' stroke-linecap='square'/%3E%3Ccircle cx='43' cy='42' r='3' fill='%23D8B875'/%3E%3C/svg%3E";
-
 export const viewport: Viewport = {
   themeColor: "#08090B",
   width: "device-width",
@@ -47,7 +44,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Lush Software Development" }],
   robots: { index: true, follow: true },
-  icons: { icon: faviconSvg },
+  icons: {
+    icon: "/images/favicon.svg",
+    shortcut: "/images/favicon.svg",
+    apple: "/images/favicon.svg",
+  },
   openGraph: {
     type: "website",
     locale: "en_IN",

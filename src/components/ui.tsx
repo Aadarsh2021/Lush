@@ -23,7 +23,7 @@ export function BrandMark({
       className={cn("group inline-flex min-h-11 items-center py-1 select-none", className)}
     >
       <img
-        src="/images/lush-logo.png"
+        src="/images/lush-logo.svg"
         alt="Lush Software Development"
         width={700}
         height={100}

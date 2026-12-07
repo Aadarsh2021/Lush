@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    
+    <linearGradient id="faviconGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE484" />
+      <stop offset="50%" stop-color="#E3C184" />
+      <stop offset="100%" stop-color="#C89F56" />
+    </linearGradient>
+
+    
+    <mask id="lCutout">
+      <rect width="64" height="64" fill="white" />
+      <path d="M 8 48 Q 30 27 56 41 Q 31 32 8 48 Z" fill="black" stroke="black" stroke-width="3.6" stroke-linejoin="round" />
+    </mask>
+  </defs>
+
+  
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#050507" stroke="url(#faviconGold)" stroke-width="1.5" stroke-opacity="0.45" />
+
+  
+  <g mask="url(#lCutout)">
+    <path fill="url(#faviconGold)" d="
+      M 17 13
+      H 33
+      V 15.2
+      C 29.8 15.6, 29.2 16.8, 29.2 20.5
+      V 45.5
+      H 39.5
+      C 44.2 45.5, 45.8 43.8, 47.2 38.8
+      H 48.8
+      L 47.5 49
+      H 17
+      V 46.8
+      C 20.2 46.4, 20.8 45.2, 20.8 41.5
+      V 20.5
+      C 20.8 16.8, 20.2 15.6, 17 15.2
+      Z" />
+  </g>
+
+  
+  <path fill="url(#faviconGold)" d="M 8 48 Q 30 27 56 41 Q 31 32 8 48 Z" />
+</svg>
