@@ -971,13 +971,8 @@ export function Contact({
                                 : "border-line bg-[#111317] text-muted hover:border-ink/25",
                             )}
                           >
-                            <span>
-                              <span className="block text-[12px] font-medium">
-                                Without Pay (Free Enquiry)
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-dim">
-                                Discuss on WhatsApp &amp; Dashboard
-                              </span>
+                            <span className="text-[12.5px] font-medium">
+                              Free Enquiry or Get Quotation
                             </span>
                             <MessageCircle
                               className={cn(
@@ -1002,13 +997,8 @@ export function Contact({
                                 : "border-line bg-[#111317] text-muted hover:border-ink/25",
                             )}
                           >
-                            <span>
-                              <span className="block text-[12px] font-medium">
-                                Pay Now ({selectedPlan.price_display})
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-dim">
-                                Instant Razorpay booking
-                              </span>
+                            <span className="text-[12.5px] font-medium">
+                              Pay Now
                             </span>
                             <CreditCard
                               className={cn(
