@@ -4,10 +4,7 @@ import { FloatingActions } from "@/components/FloatingActions";
 import { GlobalInteractions } from "@/components/interactions/GlobalInteractions";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Hero } from "@/components/sections/Hero";
-import { Services } from "@/components/sections/Services";
-import { Work } from "@/components/sections/Work";
-import { Approach } from "@/components/sections/Approach";
-import { Contact } from "@/components/sections/Contact";
+import { LiveCatalogSections } from "@/components/LiveCatalogSections";
 import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -29,10 +26,7 @@ export default async function HomePage() {
       <Header />
       <main id="main-content">
         <Hero />
-        <Services services={services} />
-        <Work />
-        <Approach />
-        <Contact plans={plans} services={services} />
+        <LiveCatalogSections initialServices={services} initialPlans={plans} />
       </main>
       <Footer />
       <FloatingActions />

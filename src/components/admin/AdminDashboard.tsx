@@ -28,6 +28,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
   EnquiryItem,
   EnquiryStatus,
@@ -112,7 +113,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [payments, setPayments] = useState<PaymentItem[]>([]);
@@ -170,9 +171,9 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     setError("");
     try {
       const [enqRes, srvRes, plnRes] = await Promise.all([
-        fetch("/api/admin/enquiries"),
-        fetch("/api/admin/services"),
-        fetch("/api/admin/plans"),
+        fetch("/api/admin/enquiries", { cache: "no-store" }),
+        fetch("/api/admin/services", { cache: "no-store" }),
+        fetch("/api/admin/plans", { cache: "no-store" }),
       ]);
 
       const [enqJson, srvJson, plnJson] = await Promise.all([
@@ -203,10 +204,38 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   useEffect(() => {
     if (!autoRefresh) return;
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (editingServiceId || editingPlanId) return;
       loadAll(true);
-    }, 30000);
+    }, 8000);
     return () => window.clearInterval(timer);
-  }, [autoRefresh, loadAll]);
+  }, [autoRefresh, editingServiceId, editingPlanId, loadAll]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createSupabaseBrowserClient();
+    const channel = supabase
+      .channel("lush-admin-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "services" },
+        () => {
+          if (!editingServiceId) loadAll(true);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "pricing_plans" },
+        () => {
+          if (!editingPlanId) loadAll(true);
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [editingServiceId, editingPlanId, loadAll]);
 
   const signOut = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
