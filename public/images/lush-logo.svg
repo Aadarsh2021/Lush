@@ -1,16 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" width="100%" height="100%" role="img" aria-label="Lush Software Development Logo">
   <defs>
     
-    <linearGradient id="lushGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E7C88B" />
-      <stop offset="50%" stop-color="#DFBC7A" />
-      <stop offset="100%" stop-color="#D2AC66" />
-    </linearGradient>
-
-    
     <mask id="swooshCutout">
       <rect width="1120" height="260" fill="white" />
-      
       <path d="M 18 192 Q 195 72 385 162 Q 200 94 18 192 Z" fill="black" stroke="black" stroke-width="11" stroke-linejoin="round" />
     </mask>
   </defs>
@@ -18,7 +10,7 @@
   
   <g mask="url(#swooshCutout)">
     
-    <path fill="url(#lushGold)" d="
+    <path fill="#D8B875" d="
       M 46 38
       H 130
       V 45
@@ -42,10 +34,10 @@
   </g>
 
   
-  <path fill="url(#lushGold)" d="M 18 192 Q 195 72 385 162 Q 200 94 18 192 Z" />
+  <path fill="#D8B875" d="M 18 192 Q 195 72 385 162 Q 200 94 18 192 Z" />
 
   
-  <polygon fill="url(#lushGold)" points="618,22 621,130 618,238 615,130" />
+  <polygon fill="#D8B875" points="618,22 621,130 618,238 615,130" />
 
   
   <text x="664" y="114" fill="#FFFFFF" font-family="&#39;Montserrat&#39;, &#39;Poppins&#39;, &#39;Inter&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-weight="500" font-size="56" letter-spacing="14">
@@ -53,7 +45,7 @@
   </text>
 
   
-  <text x="666" y="176" fill="url(#lushGold)" font-family="&#39;Montserrat&#39;, &#39;Poppins&#39;, &#39;Inter&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-weight="500" font-size="31" letter-spacing="10.2">
+  <text x="666" y="176" fill="#D8B875" font-family="&#39;Montserrat&#39;, &#39;Poppins&#39;, &#39;Inter&#39;, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-weight="500" font-size="31" letter-spacing="10.2">
     DEVELOPMENT
   </text>
 </svg>
