@@ -1,0 +1,164 @@
+import { NextResponse } from "next/server";
+import Razorpay from "razorpay";
+import { formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_DIGITS = /^\d{7,15}$/;
+
+export async function POST(request: Request) {
+  try {
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+      return NextResponse.json(
+        {
+          error:
+            "Razorpay is not configured yet. Add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env.local.",
+        },
+        { status: 503 },
+      );
+    }
+
+    if (!hasSupabaseAdminEnv()) {
+      return NextResponse.json(
+        {
+          error:
+            "Dashboard database is not connected yet. Add Supabase credentials to .env.local.",
+        },
+        { status: 503 },
+      );
+    }
+
+    const body = (await request.json()) as {
+      name?: string;
+      email?: string;
+      phone?: string;
+      service?: string;
+      planId?: string;
+      message?: string;
+    };
+
+    const name = String(body.name ?? "").trim();
+    const email = String(body.email ?? "").trim();
+    const phone = String(body.phone ?? "").trim();
+    const service = String(body.service ?? "").trim();
+    const message = String(body.message ?? "").trim();
+    const planId = String(body.planId ?? "").trim();
+
+    if (name.length < 2) {
+      return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
+    }
+    if (!EMAIL_PATTERN.test(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+    if (!PHONE_DIGITS.test(phone.replace(/[^\d]/g, ""))) {
+      return NextResponse.json({ error: "Please enter a valid phone number." }, { status: 400 });
+    }
+    if (!service || !planId) {
+      return NextResponse.json(
+        { error: "Please select a payable plan to proceed with payment." },
+        { status: 400 },
+      );
+    }
+    if (message.length < 20) {
+      return NextResponse.json(
+        { error: "Please share at least 20 characters about your project." },
+        { status: 400 },
+      );
+    }
+
+    // Fetch price strictly from Supabase DB — never accept price/amount from client
+    const plan = await getPlanByIdFromDb(planId);
+    if (!plan) {
+      return NextResponse.json({ error: "Selected plan not found." }, { status: 404 });
+    }
+    if (!plan.allow_pay || !plan.price_amount || plan.price_amount <= 0) {
+      return NextResponse.json(
+        { error: "Online payment is not enabled for this plan. Please use Without Pay enquiry." },
+        { status: 400 },
+      );
+    }
+
+    const razorpay = new Razorpay({
+      key_id: keyId,
+      key_secret: keySecret,
+    });
+
+    const amountPaise = plan.price_amount * 100;
+    const order = await razorpay.orders.create({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: `lush_${Date.now()}`,
+      notes: {
+        plan_id: plan.id,
+        plan_name: plan.name,
+        customer_name: name,
+        customer_email: email,
+      },
+    });
+
+    const admin = createSupabaseAdminClient();
+
+    const [{ data: paymentRow, error: paymentErr }, { data: enquiryRow, error: enquiryErr }] =
+      await Promise.all([
+        admin
+          .from("payments")
+          .insert({
+            client_name: name,
+            client_email: email,
+            client_phone: phone,
+            project_title: `${service} — ${plan.name}`,
+            amount_inr: plan.price_amount,
+            status: "pending",
+            provider: "Razorpay",
+            reference_id: order.id,
+          })
+          .select("id")
+          .single(),
+        admin
+          .from("enquiries")
+          .insert({
+            full_name: name,
+            email,
+            phone,
+            service,
+            budget: `${plan.name} (${formatInr(plan.price_amount)}) — Pay Now [Pending]`,
+            description: message,
+            status: "new",
+          })
+          .select("id")
+          .single(),
+      ]);
+
+    if (paymentErr || !paymentRow || enquiryErr || !enquiryRow) {
+      return NextResponse.json(
+        {
+          error:
+            paymentErr?.message ||
+            enquiryErr?.message ||
+            "Failed to record order in dashboard.",
+        },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      keyId,
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      paymentRecordId: paymentRow.id,
+      enquiryId: enquiryRow.id,
+      planName: plan.name,
+      amountInr: plan.price_amount,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to create payment order." },
+      { status: 500 },
+    );
+  }
+}

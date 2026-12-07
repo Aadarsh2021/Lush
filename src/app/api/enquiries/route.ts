@@ -1,0 +1,122 @@
+import { NextResponse } from "next/server";
+import { buildWhatsAppEnquiryUrl, formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_DIGITS = /^\d{7,15}$/;
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      name?: string;
+      email?: string;
+      phone?: string;
+      service?: string;
+      planId?: string | null;
+      message?: string;
+    };
+
+    const name = String(body.name ?? "").trim();
+    const email = String(body.email ?? "").trim();
+    const phone = String(body.phone ?? "").trim();
+    const service = String(body.service ?? "").trim();
+    const message = String(body.message ?? "").trim();
+    const planId = body.planId ? String(body.planId).trim() : null;
+
+    if (name.length < 2) {
+      return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
+    }
+    if (!EMAIL_PATTERN.test(email)) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+    if (!PHONE_DIGITS.test(phone.replace(/[^\d]/g, ""))) {
+      return NextResponse.json({ error: "Please enter a valid phone number." }, { status: 400 });
+    }
+    if (!service) {
+      return NextResponse.json({ error: "Please select a service." }, { status: 400 });
+    }
+    if (message.length < 20) {
+      return NextResponse.json(
+        { error: "Please share at least 20 characters about your project." },
+        { status: 400 },
+      );
+    }
+
+    if (!hasSupabaseAdminEnv()) {
+      return NextResponse.json(
+        {
+          error:
+            "Dashboard database is not connected yet. Add Supabase credentials to .env.local.",
+        },
+        { status: 503 },
+      );
+    }
+
+    // Resolve plan & price strictly from the database (never trust frontend price)
+    let resolvedPlanName: string | null = null;
+    let resolvedAmountInr: number | null = null;
+    let budgetLabel = "Without Pay (Free Enquiry)";
+
+    if (planId) {
+      const plan = await getPlanByIdFromDb(planId);
+      if (!plan) {
+        return NextResponse.json({ error: "Selected plan not found." }, { status: 404 });
+      }
+      if (!plan.allow_without_pay) {
+        return NextResponse.json(
+          { error: "This plan requires payment to proceed." },
+          { status: 400 },
+        );
+      }
+      resolvedPlanName = plan.name;
+      resolvedAmountInr = plan.price_amount;
+      const priceText =
+        typeof plan.price_amount === "number" ? formatInr(plan.price_amount) : plan.price_display;
+      budgetLabel = `${plan.name} (${priceText}) — Without Pay`;
+    }
+
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("enquiries")
+      .insert({
+        full_name: name,
+        email,
+        phone,
+        service,
+        budget: budgetLabel,
+        description: message,
+        status: "new",
+      })
+      .select("id")
+      .single();
+
+    if (error || !data) {
+      return NextResponse.json(
+        { error: error?.message || "Failed to save enquiry to dashboard." },
+        { status: 500 },
+      );
+    }
+
+    const whatsappUrl = buildWhatsAppEnquiryUrl({
+      name,
+      email,
+      phone,
+      service,
+      planName: resolvedPlanName,
+      amountInr: resolvedAmountInr,
+      paymentMode: "without_pay",
+      message,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      enquiryId: data.id,
+      whatsappUrl,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Unexpected server error." },
+      { status: 500 },
+    );
+  }
+}
