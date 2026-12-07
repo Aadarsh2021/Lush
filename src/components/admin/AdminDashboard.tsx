@@ -1,28 +1,107 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Download,
   ExternalLink,
+  Inbox,
+  Layers,
   Loader2,
   LogOut,
+  Menu,
   MessageCircle,
+  Package,
+  Pencil,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
+  X,
 } from "lucide-react";
 import type {
   EnquiryItem,
   EnquiryStatus,
   PaymentItem,
+  PaymentStatus,
   PricingPlanItem,
   ServiceItem,
 } from "@/lib/types";
 import { cn } from "@/utils/cn";
 
 type Tab = "enquiries" | "payments" | "services" | "plans";
+const PAGE_SIZE = 10;
+
+function PaginationBar({
+  page,
+  totalItems,
+  onPageChange,
+}: {
+  page: number;
+  totalItems: number;
+  onPageChange: (next: number) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  if (totalItems <= PAGE_SIZE) return null;
+
+  const start = (page - 1) * PAGE_SIZE + 1;
+  const end = Math.min(totalItems, page * PAGE_SIZE);
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
+      <span>
+        Showing {start}–{end} of {totalItems}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onPageChange(Math.max(1, page - 1))}
+          disabled={page <= 1}
+          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
+        >
+          <ChevronLeft className="size-3.5" />
+          Prev
+        </button>
+        <span className="px-2 font-mono text-[11px] text-soft">
+          {page} / {totalPages}
+        </span>
+        <button
+          type="button"
+          onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+          disabled={page >= totalPages}
+          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
+        >
+          Next
+          <ChevronRight className="size-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function downloadCsv(filename: string, headers: string[], rows: (string | number | null | undefined)[][]) {
+  const escape = (val: string | number | null | undefined) => {
+    const str = String(val ?? "").replace(/"/g, '""');
+    return `"${str}"`;
+  };
+  const csv = [headers.map(escape).join(","), ...rows.map((r) => r.map(escape).join(","))].join(
+    "\n",
+  );
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const router = useRouter();
@@ -31,15 +110,27 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
+  const [autoRefresh, setAutoRefresh] = useState(false);
 
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
   const [payments, setPayments] = useState<PaymentItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [plans, setPlans] = useState<PricingPlanItem[]>([]);
 
+  const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>("all");
+  const [paymentFilter, setPaymentFilter] = useState<"all" | PaymentStatus>("all");
 
-  // New service form
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
+  const [showNewService, setShowNewService] = useState(false);
+  const [showNewPlan, setShowNewPlan] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [enquiriesPage, setEnquiriesPage] = useState(1);
+  const [paymentsPage, setPaymentsPage] = useState(1);
+  const [servicesPage, setServicesPage] = useState(1);
+  const [plansPage, setPlansPage] = useState(1);
+
   const [newService, setNewService] = useState({
     number: "05",
     title: "",
@@ -50,13 +141,12 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     sort_order: 5,
   });
 
-  // New plan form
   const [newPlan, setNewPlan] = useState({
-    number: "05",
+    number: "07",
     name: "",
     price_amount: "",
     price_display: "",
-    price_note: "Starting price",
+    price_note: "Delivery in 5–7 days · No domain",
     featuresText: "",
     cta: "Get Started",
     form_value: "Website Development",
@@ -64,7 +154,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     featured: false,
     allow_pay: true,
     allow_without_pay: true,
-    sort_order: 5,
+    sort_order: 7,
   });
 
   const notify = (msg: string) => {
@@ -72,8 +162,8 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     window.setTimeout(() => setToast(""), 3000);
   };
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
       const [enqRes, srvRes, plnRes] = await Promise.all([
@@ -99,13 +189,21 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const timer = window.setInterval(() => {
+      loadAll(true);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh, loadAll]);
 
   const signOut = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -158,9 +256,45 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save service");
       setServices((prev) => prev.map((s) => (s.id === service.id ? data.service : s)));
+      setEditingServiceId(null);
       notify("Service updated on live site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const reorderService = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= services.length) return;
+    const current = services[index];
+    const neighbor = services[targetIndex];
+    const nextCurrent = { ...current, sort_order: neighbor.sort_order };
+    const nextNeighbor = { ...neighbor, sort_order: current.sort_order };
+
+    const updatedList = [...services];
+    updatedList[index] = nextNeighbor;
+    updatedList[targetIndex] = nextCurrent;
+    setServices(updatedList);
+
+    setSavingId(current.id);
+    try {
+      await Promise.all([
+        fetch("/api/admin/services", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: nextCurrent.id, sort_order: nextCurrent.sort_order }),
+        }),
+        fetch("/api/admin/services", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: nextNeighbor.id, sort_order: nextNeighbor.sort_order }),
+        }),
+      ]);
+      notify("Service order updated.");
+    } catch {
+      setError("Failed to reorder services.");
     } finally {
       setSavingId(null);
     }
@@ -191,6 +325,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         discipline: "",
         sort_order: services.length + 2,
       });
+      setShowNewService(false);
       notify("New service added to live site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed");
@@ -226,9 +361,45 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save plan");
       setPlans((prev) => prev.map((p) => (p.id === plan.id ? data.plan : p)));
+      setEditingPlanId(null);
       notify("Pricing plan updated on live site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const reorderPlan = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= plans.length) return;
+    const current = plans[index];
+    const neighbor = plans[targetIndex];
+    const nextCurrent = { ...current, sort_order: neighbor.sort_order };
+    const nextNeighbor = { ...neighbor, sort_order: current.sort_order };
+
+    const updatedList = [...plans];
+    updatedList[index] = nextNeighbor;
+    updatedList[targetIndex] = nextCurrent;
+    setPlans(updatedList);
+
+    setSavingId(current.id);
+    try {
+      await Promise.all([
+        fetch("/api/admin/plans", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: nextCurrent.id, sort_order: nextCurrent.sort_order }),
+        }),
+        fetch("/api/admin/plans", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: nextNeighbor.id, sort_order: nextNeighbor.sort_order }),
+        }),
+      ]);
+      notify("Plan order updated.");
+    } catch {
+      setError("Failed to reorder plans.");
     } finally {
       setSavingId(null);
     }
@@ -266,7 +437,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         name: "",
         price_amount: "",
         price_display: "",
-        price_note: "Starting price",
+        price_note: "Delivery in 5–7 days · No domain",
         featuresText: "",
         cta: "Get Started",
         form_value: "Website Development",
@@ -276,6 +447,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         allow_without_pay: true,
         sort_order: plans.length + 2,
       });
+      setShowNewPlan(false);
       notify("New pricing plan added to live site.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed");
@@ -300,53 +472,223 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
-  const filteredEnquiries = enquiries.filter((item) => {
-    if (statusFilter !== "all" && item.status !== statusFilter) return false;
-    return true;
-  });
+  const kpis = useMemo(() => {
+    const newEnquiries = enquiries.filter((e) => e.status === "new").length;
+    const paidRows = payments.filter((p) => p.status === "paid");
+    const totalRevenue = paidRows.reduce((sum, p) => sum + (p.amount_inr || 0), 0);
+    const activeServices = services.filter((s) => s.is_active).length;
+    const activePlans = plans.filter((p) => p.is_active).length;
+    const payPlans = plans.filter((p) => p.is_active && p.allow_pay).length;
+
+    return {
+      newEnquiries,
+      totalEnquiries: enquiries.length,
+      paidCount: paidRows.length,
+      totalRevenue,
+      activeServices,
+      totalServices: services.length,
+      activePlans,
+      payPlans,
+    };
+  }, [enquiries, payments, services, plans]);
+
+  const q = searchQuery.trim().toLowerCase();
+
+  const filteredEnquiries = useMemo(
+    () =>
+      enquiries.filter((item) => {
+        if (statusFilter !== "all" && item.status !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          item.full_name.toLowerCase().includes(q) ||
+          item.email.toLowerCase().includes(q) ||
+          item.phone.toLowerCase().includes(q) ||
+          item.service.toLowerCase().includes(q) ||
+          item.budget.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q)
+        );
+      }),
+    [enquiries, statusFilter, q],
+  );
+
+  const filteredPayments = useMemo(
+    () =>
+      payments.filter((item) => {
+        if (paymentFilter !== "all" && item.status !== paymentFilter) return false;
+        if (!q) return true;
+        return (
+          item.client_name.toLowerCase().includes(q) ||
+          item.client_email.toLowerCase().includes(q) ||
+          item.client_phone.toLowerCase().includes(q) ||
+          item.project_title.toLowerCase().includes(q) ||
+          (item.reference_id ?? "").toLowerCase().includes(q)
+        );
+      }),
+    [payments, paymentFilter, q],
+  );
+
+  useEffect(() => {
+    setEnquiriesPage(1);
+    setPaymentsPage(1);
+  }, [searchQuery, statusFilter, paymentFilter]);
+
+  const pagedEnquiries = useMemo(
+    () => filteredEnquiries.slice((enquiriesPage - 1) * PAGE_SIZE, enquiriesPage * PAGE_SIZE),
+    [filteredEnquiries, enquiriesPage],
+  );
+  const pagedPayments = useMemo(
+    () => filteredPayments.slice((paymentsPage - 1) * PAGE_SIZE, paymentsPage * PAGE_SIZE),
+    [filteredPayments, paymentsPage],
+  );
+  const pagedServices = useMemo(
+    () => services.slice((servicesPage - 1) * PAGE_SIZE, servicesPage * PAGE_SIZE),
+    [services, servicesPage],
+  );
+  const pagedPlans = useMemo(
+    () => plans.slice((plansPage - 1) * PAGE_SIZE, plansPage * PAGE_SIZE),
+    [plans, plansPage],
+  );
+
+  const navItems = [
+    { id: "enquiries" as const, label: "Enquiries", count: enquiries.length, icon: Inbox },
+    { id: "payments" as const, label: "Payments", count: payments.length, icon: CreditCard },
+    { id: "services" as const, label: "Services", count: services.length, icon: Layers },
+    { id: "plans" as const, label: "Pricing Plans", count: plans.length, icon: Package },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#08090B] text-ink">
-      <header className="border-b border-line bg-[#0C0E11]">
-        <div className="shell flex flex-wrap items-center justify-between gap-4 py-4">
-          <div>
-            <p className="text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
-              Lush Software Development
-            </p>
-            <h1 className="font-display text-2xl font-light text-ink">Studio Dashboard</h1>
+    <div className="flex min-h-screen bg-[#08090B] text-ink">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen ? (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+        />
+      ) : null}
+
+      {/* Left Sidepanel */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-line bg-[#0C0E11] p-5 transition-transform duration-200 lg:static lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <div>
+          <div className="flex items-center justify-between border-b border-line pb-4">
+            <div>
+              <p className="text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
+                Lush Studio
+              </p>
+              <h1 className="font-display text-xl font-light text-ink">Admin Panel</h1>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-full p-1 text-dim hover:text-ink lg:hidden"
+              aria-label="Close menu"
+            >
+              <X className="size-4" />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-dim">{userEmail}</span>
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
-            >
-              View Live Site
-              <ExternalLink className="size-3" />
-            </Link>
-            <button
-              type="button"
-              onClick={loadAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
-            >
-              <RefreshCw className={cn("size-3", loading && "animate-spin")} />
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
-            >
-              <LogOut className="size-3" />
-              Sign out
-            </button>
-          </div>
+          <nav aria-label="Admin sections" className="mt-5 space-y-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-[4px] px-3 py-2.5 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-gold text-[#0A0B0D]"
+                      : "text-soft hover:bg-[#14171C] hover:text-ink",
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="size-4" />
+                    {item.label}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 font-mono text-[10px]",
+                      active ? "bg-[#0A0B0D]/15 text-[#0A0B0D]" : "bg-[#15181D] text-dim",
+                    )}
+                  >
+                    {item.count}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
-      </header>
 
-      <main className="shell py-8">
+        <div className="space-y-2 border-t border-line pt-4">
+          <p className="truncate px-1 text-[11px] text-dim">{userEmail}</p>
+          <Link
+            href="/"
+            target="_blank"
+            className="flex w-full items-center justify-between rounded-[4px] border border-line px-3 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
+          >
+            <span>View Live Site</span>
+            <ExternalLink className="size-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex w-full items-center justify-between rounded-[4px] border border-line px-3 py-2 text-xs text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
+          >
+            <span>Sign out</span>
+            <LogOut className="size-3.5" />
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-line bg-[#0C0E11]">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="rounded-[4px] border border-line p-2 text-soft hover:border-gold/50 lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu className="size-4" />
+              </button>
+              <h2 className="font-display text-xl font-light text-ink capitalize sm:text-2xl">
+                {tab === "plans" ? "Pricing Plans" : tab}
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs text-soft hover:border-gold/40">
+                <input
+                  type="checkbox"
+                  checked={autoRefresh}
+                  onChange={(e) => setAutoRefresh(e.target.checked)}
+                  className="accent-[#D8B875]"
+                />
+                Auto-refresh
+              </label>
+              <button
+                type="button"
+                onClick={() => loadAll()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
+              >
+                <RefreshCw className={cn("size-3", loading && "animate-spin")} />
+                Refresh
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {toast ? (
           <div className="mb-6 flex items-center gap-2 rounded-[3px] border border-[#3F6353] bg-[#121C17] px-4 py-3 text-xs text-[#9ECDB5]">
             <Check className="size-4" />
@@ -355,35 +697,60 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         ) : null}
 
         {error ? (
-          <div className="mb-6 rounded-[3px] border border-[#6E4340] bg-[#1B1211] px-4 py-3 text-xs text-[#E0A79F]">
-            {error}
+          <div className="mb-6 flex items-center justify-between rounded-[3px] border border-[#6E4340] bg-[#1B1211] px-4 py-3 text-xs text-[#E0A79F]">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError("")} aria-label="Dismiss error">
+              <X className="size-3.5" />
+            </button>
           </div>
         ) : null}
 
-        {/* Tabs */}
-        <div className="mb-8 flex flex-wrap gap-2 border-b border-line pb-4">
-          {(
-            [
-              { id: "enquiries", label: `Enquiries (${enquiries.length})` },
-              { id: "payments", label: `Payments (${payments.length})` },
-              { id: "services", label: `Services (${services.length})` },
-              { id: "plans", label: `Pricing Plans (${plans.length})` },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={cn(
-                "rounded-full px-4 py-2 text-xs font-medium tracking-[0.08em] uppercase transition-colors",
-                tab === item.id
-                  ? "bg-gold text-[#0A0B0D]"
-                  : "border border-line bg-[#101216] text-soft hover:border-gold/40",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* KPI Summary Strip */}
+        <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
+            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+              Enquiries
+            </p>
+            <p className="mt-2 font-display text-3xl font-light text-ink">
+              {kpis.totalEnquiries}
+            </p>
+            <p className="mt-1 text-xs text-gold">
+              {kpis.newEnquiries} new awaiting reply
+            </p>
+          </div>
+
+          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
+            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+              Paid Revenue
+            </p>
+            <p className="mt-2 font-display text-3xl font-light text-gold">
+              ₹{kpis.totalRevenue.toLocaleString("en-IN")}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {kpis.paidCount} completed payment{kpis.paidCount === 1 ? "" : "s"}
+            </p>
+          </div>
+
+          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
+            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+              Live Services
+            </p>
+            <p className="mt-2 font-display text-3xl font-light text-ink">
+              {kpis.activeServices}
+              <span className="text-lg text-dim"> / {kpis.totalServices}</span>
+            </p>
+            <p className="mt-1 text-xs text-muted">Dynamic on homepage</p>
+          </div>
+
+          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
+            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+              Active Plans
+            </p>
+            <p className="mt-2 font-display text-3xl font-light text-ink">
+              {kpis.activePlans}
+            </p>
+            <p className="mt-1 text-xs text-muted">{kpis.payPlans} with Pay Now enabled</p>
+          </div>
         </div>
 
         {loading ? (
@@ -396,26 +763,62 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         {/* ENQUIRIES TAB */}
         {!loading && tab === "enquiries" ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                className="field max-w-[200px]"
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-1 flex-wrap items-center gap-3">
+                <div className="relative min-w-[220px] flex-1 max-w-sm">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-dim" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, phone, email, service…"
+                    className="field pl-9"
+                  />
+                </div>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                  className="field max-w-[180px]"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="new">New</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsv(
+                    "lush-enquiries.csv",
+                    ["Name", "Email", "Phone", "Service", "Plan/Mode", "Status", "Message", "Date"],
+                    filteredEnquiries.map((e) => [
+                      e.full_name,
+                      e.email,
+                      e.phone,
+                      e.service,
+                      e.budget,
+                      e.status,
+                      e.description,
+                      e.created_at,
+                    ]),
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
               >
-                <option value="all">All Statuses</option>
-                <option value="new">New</option>
-                <option value="contacted">Contacted</option>
-                <option value="closed">Closed</option>
-              </select>
+                <Download className="size-3.5" />
+                Export CSV
+              </button>
             </div>
 
             {filteredEnquiries.length === 0 ? (
               <div className="rounded-[3px] border border-line bg-[#101216] p-8 text-center text-sm text-dim">
-                No enquiries found.
+                No enquiries match your filter.
               </div>
             ) : (
               <div className="grid gap-4">
-                {filteredEnquiries.map((item) => {
+                {pagedEnquiries.map((item) => {
                   const cleanPhone = item.phone.replace(/[^\d]/g, "");
                   const waReply = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
                     `Hi ${item.full_name}, thanks for reaching out to Lush Software Development regarding ${item.service}.`,
@@ -486,6 +889,11 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                     </div>
                   );
                 })}
+                <PaginationBar
+                  page={enquiriesPage}
+                  totalItems={filteredEnquiries.length}
+                  onPageChange={setEnquiriesPage}
+                />
               </div>
             )}
           </div>
@@ -493,596 +901,836 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
         {/* PAYMENTS TAB */}
         {!loading && tab === "payments" ? (
-          <div className="space-y-4">
-            {payments.length === 0 ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-1 flex-wrap items-center gap-3">
+                <div className="relative min-w-[220px] flex-1 max-w-sm">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-dim" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search client, plan, Razorpay ID…"
+                    className="field pl-9"
+                  />
+                </div>
+                <select
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value as typeof paymentFilter)}
+                  className="field max-w-[180px]"
+                >
+                  <option value="all">All Payments</option>
+                  <option value="paid">Paid</option>
+                  <option value="pending">Pending</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsv(
+                    "lush-payments.csv",
+                    ["Client", "Email", "Phone", "Project", "Amount (INR)", "Status", "Provider", "Reference ID", "Date"],
+                    filteredPayments.map((p) => [
+                      p.client_name,
+                      p.client_email,
+                      p.client_phone,
+                      p.project_title,
+                      p.amount_inr,
+                      p.status,
+                      p.provider,
+                      p.reference_id,
+                      p.paid_at || p.created_at,
+                    ]),
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
+              >
+                <Download className="size-3.5" />
+                Export CSV
+              </button>
+            </div>
+
+            {filteredPayments.length === 0 ? (
               <div className="rounded-[3px] border border-line bg-[#101216] p-8 text-center text-sm text-dim">
-                No payments recorded yet.
+                No payments match your filter.
               </div>
             ) : (
-              payments.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-line bg-[#101216] p-5"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-medium text-ink">{p.client_name}</h3>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] uppercase",
-                          p.status === "paid"
-                            ? "bg-[#121C17] text-[#9ECDB5]"
-                            : p.status === "pending"
-                              ? "bg-gold/10 text-gold"
-                              : "bg-[#1B1211] text-[#E0A79F]",
-                        )}
-                      >
-                        {p.status} · ₹{p.amount_inr.toLocaleString("en-IN")}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      {p.client_email} · {p.client_phone} ·{" "}
-                      <span className="text-soft">{p.project_title}</span>
-                    </p>
-                    {p.reference_id ? (
-                      <p className="mt-1 font-mono text-[11px] text-gold/80">
-                        Ref: {p.reference_id} ({p.provider})
+              pagedPayments.map((p) => {
+                const cleanPhone = p.client_phone.replace(/[^\d]/g, "");
+                const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                  `Hi ${p.client_name}, regarding your ${p.project_title} (${p.status.toUpperCase()}) with Lush Software Development.`,
+                )}`;
+                return (
+                  <div
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-line bg-[#101216] p-5"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-medium text-ink">{p.client_name}</h3>
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] uppercase",
+                            p.status === "paid"
+                              ? "bg-[#121C17] text-[#9ECDB5]"
+                              : p.status === "pending"
+                                ? "bg-gold/10 text-gold"
+                                : "bg-[#1B1211] text-[#E0A79F]",
+                          )}
+                        >
+                          {p.status} · ₹{p.amount_inr.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        {p.client_email} · {p.client_phone} ·{" "}
+                        <span className="text-soft">{p.project_title}</span>
                       </p>
-                    ) : null}
+                      {p.reference_id ? (
+                        <p className="mt-1 font-mono text-[11px] text-gold/80">
+                          Ref: {p.reference_id} ({p.provider})
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-[11px] text-dim">
+                        {new Date(p.paid_at || p.created_at).toLocaleString("en-IN")}
+                      </span>
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3 py-1.5 text-xs text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]"
+                      >
+                        <MessageCircle className="size-3.5" />
+                        WhatsApp
+                      </a>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-dim">
-                    {new Date(p.paid_at || p.created_at).toLocaleString("en-IN")}
-                  </p>
-                </div>
-              ))
+                );
+              })
             )}
+            <PaginationBar
+              page={paymentsPage}
+              totalItems={filteredPayments.length}
+              onPageChange={setPaymentsPage}
+            />
           </div>
         ) : null}
 
         {/* SERVICES TAB */}
         {!loading && tab === "services" ? (
-          <div className="space-y-8">
-            <div className="grid gap-5">
-              {services.map((service) => (
-                <div
-                  key={service.id}
-                  className="rounded-[4px] border border-line bg-[#101216] p-5"
-                >
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Number
-                      </label>
-                      <input
-                        value={service.number}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, number: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Title
-                      </label>
-                      <input
-                        value={service.title}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, title: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Form Value
-                      </label>
-                      <input
-                        value={service.form_value}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, form_value: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Icon
-                      </label>
-                      <select
-                        value={service.icon_key}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, icon_key: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      >
-                        <option value="globe">Globe</option>
-                        <option value="shopping-bag">Shopping Bag</option>
-                        <option value="layout-dashboard">Dashboard</option>
-                        <option value="smartphone">Smartphone</option>
-                        <option value="code">Code</option>
-                        <option value="sparkles">Sparkles</option>
-                      </select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Discipline Tags
-                      </label>
-                      <input
-                        value={service.discipline}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, discipline: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Sort Order
-                      </label>
-                      <input
-                        type="number"
-                        value={service.sort_order}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id
-                                ? { ...s, sort_order: Number(e.target.value) }
-                                : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div className="flex items-end">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
-                        <input
-                          type="checkbox"
-                          checked={service.is_active}
-                          onChange={(e) =>
-                            setServices((prev) =>
-                              prev.map((s) =>
-                                s.id === service.id ? { ...s, is_active: e.target.checked } : s,
-                              ),
-                            )
-                          }
-                        />
-                        Active on live site
-                      </label>
-                    </div>
-                    <div className="sm:col-span-2 lg:col-span-4">
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Description
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={service.description}
-                        onChange={(e) =>
-                          setServices((prev) =>
-                            prev.map((s) =>
-                              s.id === service.id ? { ...s, description: e.target.value } : s,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => deleteService(service.id)}
-                      disabled={savingId === service.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
-                    >
-                      <Trash2 className="size-3.5" />
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => saveService(service)}
-                      disabled={savingId === service.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
-                    >
-                      {savingId === service.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Check className="size-3.5" />
-                      )}
-                      Save Service
-                    </button>
-                  </div>
-                </div>
-              ))}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted">
+                Reorder, toggle visibility, or click Edit to update any service on the live site.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowNewService((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+              >
+                {showNewService ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
+                {showNewService ? "Close" : "Add Service"}
+              </button>
             </div>
 
-            <form
-              onSubmit={createService}
-              className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
-            >
-              <h3 className="font-display text-xl font-light text-gold">Add New Service</h3>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <input
-                  placeholder="Number (e.g. 05)"
-                  value={newService.number}
-                  onChange={(e) => setNewService((p) => ({ ...p, number: e.target.value }))}
-                  className="field"
-                />
-                <input
-                  placeholder="Service Title *"
-                  required
-                  value={newService.title}
-                  onChange={(e) => setNewService((p) => ({ ...p, title: e.target.value }))}
-                  className="field"
-                />
-                <input
-                  placeholder="Discipline (e.g. AI · Automation)"
-                  value={newService.discipline}
-                  onChange={(e) => setNewService((p) => ({ ...p, discipline: e.target.value }))}
-                  className="field"
-                />
-                <select
-                  value={newService.icon_key}
-                  onChange={(e) => setNewService((p) => ({ ...p, icon_key: e.target.value }))}
-                  className="field"
-                >
-                  <option value="globe">Globe</option>
-                  <option value="shopping-bag">Shopping Bag</option>
-                  <option value="layout-dashboard">Dashboard</option>
-                  <option value="smartphone">Smartphone</option>
-                  <option value="code">Code</option>
-                  <option value="sparkles">Sparkles</option>
-                </select>
-                <textarea
-                  rows={2}
-                  placeholder="Service description *"
-                  required
-                  value={newService.description}
-                  onChange={(e) => setNewService((p) => ({ ...p, description: e.target.value }))}
-                  className="field sm:col-span-2 lg:col-span-4"
-                />
-              </div>
-              <div className="mt-4 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingId === "new-service"}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
-                >
-                  <Plus className="size-3.5" />
-                  Add Service
-                </button>
-              </div>
-            </form>
+            {showNewService ? (
+              <form
+                onSubmit={createService}
+                className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
+              >
+                <h3 className="font-display text-xl font-light text-gold">Add New Service</h3>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <input
+                    placeholder="Number (e.g. 05)"
+                    value={newService.number}
+                    onChange={(e) => setNewService((p) => ({ ...p, number: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Service Title *"
+                    required
+                    value={newService.title}
+                    onChange={(e) => setNewService((p) => ({ ...p, title: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Discipline (e.g. AI · Automation)"
+                    value={newService.discipline}
+                    onChange={(e) => setNewService((p) => ({ ...p, discipline: e.target.value }))}
+                    className="field"
+                  />
+                  <select
+                    value={newService.icon_key}
+                    onChange={(e) => setNewService((p) => ({ ...p, icon_key: e.target.value }))}
+                    className="field"
+                  >
+                    <option value="globe">Globe</option>
+                    <option value="shopping-bag">Shopping Bag</option>
+                    <option value="layout-dashboard">Dashboard</option>
+                    <option value="smartphone">Smartphone</option>
+                    <option value="code">Code</option>
+                    <option value="sparkles">Sparkles</option>
+                  </select>
+                  <textarea
+                    rows={2}
+                    placeholder="Service description *"
+                    required
+                    value={newService.description}
+                    onChange={(e) => setNewService((p) => ({ ...p, description: e.target.value }))}
+                    className="field sm:col-span-2 lg:col-span-4"
+                  />
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingId === "new-service"}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Service
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            <div className="grid gap-3">
+              {pagedServices.map((service, idx) => {
+                const index = (servicesPage - 1) * PAGE_SIZE + idx;
+                const isEditing = editingServiceId === service.id;
+                return (
+                  <div
+                    key={service.id}
+                    className="rounded-[4px] border border-line bg-[#101216] p-4 sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs text-dim">{service.number}</span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-medium text-ink">{service.title}</h3>
+                            <span
+                              className={cn(
+                                "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase",
+                                service.is_active
+                                  ? "bg-[#121C17] text-[#9ECDB5]"
+                                  : "bg-[#1B1211] text-[#E0A79F]",
+                              )}
+                            >
+                              {service.is_active ? "Active" : "Hidden"}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-dim">{service.discipline}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => reorderService(index, -1)}
+                          disabled={index === 0 || savingId === service.id}
+                          aria-label="Move up"
+                          className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
+                        >
+                          <ArrowUp className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => reorderService(index, 1)}
+                          disabled={index === services.length - 1 || savingId === service.id}
+                          aria-label="Move down"
+                          className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
+                        >
+                          <ArrowDown className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingServiceId(isEditing ? null : service.id)
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft hover:border-gold/50 hover:text-gold"
+                        >
+                          <Pencil className="size-3" />
+                          {isEditing ? "Close" : "Edit"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEditing ? (
+                      <div className="mt-4 border-t border-line pt-4">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Number
+                            </label>
+                            <input
+                              value={service.number}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id ? { ...s, number: e.target.value } : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Title
+                            </label>
+                            <input
+                              value={service.title}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id ? { ...s, title: e.target.value } : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Form Value
+                            </label>
+                            <input
+                              value={service.form_value}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id ? { ...s, form_value: e.target.value } : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Icon
+                            </label>
+                            <select
+                              value={service.icon_key}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id ? { ...s, icon_key: e.target.value } : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            >
+                              <option value="globe">Globe</option>
+                              <option value="shopping-bag">Shopping Bag</option>
+                              <option value="layout-dashboard">Dashboard</option>
+                              <option value="smartphone">Smartphone</option>
+                              <option value="code">Code</option>
+                              <option value="sparkles">Sparkles</option>
+                            </select>
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Discipline Tags
+                            </label>
+                            <input
+                              value={service.discipline}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id ? { ...s, discipline: e.target.value } : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
+                              <input
+                                type="checkbox"
+                                checked={service.is_active}
+                                onChange={(e) =>
+                                  setServices((prev) =>
+                                    prev.map((s) =>
+                                      s.id === service.id
+                                        ? { ...s, is_active: e.target.checked }
+                                        : s,
+                                    ),
+                                  )
+                                }
+                              />
+                              Active on live site
+                            </label>
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-4">
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Description
+                            </label>
+                            <textarea
+                              rows={2}
+                              value={service.description}
+                              onChange={(e) =>
+                                setServices((prev) =>
+                                  prev.map((s) =>
+                                    s.id === service.id
+                                      ? { ...s, description: e.target.value }
+                                      : s,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-end gap-3">
+                          <button
+                            type="button"
+                            onClick={() => deleteService(service.id)}
+                            disabled={savingId === service.id}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
+                          >
+                            <Trash2 className="size-3.5" />
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => saveService(service)}
+                            disabled={savingId === service.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+                          >
+                            {savingId === service.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Check className="size-3.5" />
+                            )}
+                            Save Service
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <PaginationBar
+              page={servicesPage}
+              totalItems={services.length}
+              onPageChange={setServicesPage}
+            />
           </div>
         ) : null}
 
         {/* PRICING PLANS TAB */}
         {!loading && tab === "plans" ? (
-          <div className="space-y-8">
-            <div className="grid gap-5">
-              {plans.map((plan) => (
-                <div key={plan.id} className="rounded-[4px] border border-line bg-[#101216] p-5">
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Number
-                      </label>
-                      <input
-                        value={plan.number}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id ? { ...p, number: e.target.value } : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Plan Name
-                      </label>
-                      <input
-                        value={plan.name}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) => (p.id === plan.id ? { ...p, name: e.target.value } : p)),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        DB Price (INR, blank = Custom)
-                      </label>
-                      <input
-                        type="number"
-                        value={plan.price_amount ?? ""}
-                        onChange={(e) => {
-                          const val = e.target.value === "" ? null : Number(e.target.value);
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id
-                                ? {
-                                    ...p,
-                                    price_amount: val,
-                                    price_display:
-                                      val !== null ? `₹${val.toLocaleString("en-IN")}` : "Let's Talk",
-                                  }
-                                : p,
-                            ),
-                          );
-                        }}
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Price Display
-                      </label>
-                      <input
-                        value={plan.price_display}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id ? { ...p, price_display: e.target.value } : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Price Note
-                      </label>
-                      <input
-                        value={plan.price_note}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id ? { ...p, price_note: e.target.value } : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        CTA Label
-                      </label>
-                      <input
-                        value={plan.cta}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) => (p.id === plan.id ? { ...p, cta: e.target.value } : p)),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Linked Service
-                      </label>
-                      <input
-                        value={plan.form_value}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id ? { ...p, form_value: e.target.value } : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Badge Tag (Optional)
-                      </label>
-                      <input
-                        value={plan.tag ?? ""}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id ? { ...p, tag: e.target.value || null } : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2 lg:col-span-4">
-                      <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
-                        Features (One per line)
-                      </label>
-                      <textarea
-                        rows={4}
-                        value={plan.features.join("\n")}
-                        onChange={(e) =>
-                          setPlans((prev) =>
-                            prev.map((p) =>
-                              p.id === plan.id
-                                ? { ...p, features: e.target.value.split("\n") }
-                                : p,
-                            ),
-                          )
-                        }
-                        className="field"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap gap-5 sm:col-span-2 lg:col-span-4">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
-                        <input
-                          type="checkbox"
-                          checked={plan.allow_pay}
-                          onChange={(e) =>
-                            setPlans((prev) =>
-                              prev.map((p) =>
-                                p.id === plan.id ? { ...p, allow_pay: e.target.checked } : p,
-                              ),
-                            )
-                          }
-                        />
-                        Allow Pay Now
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
-                        <input
-                          type="checkbox"
-                          checked={plan.allow_without_pay}
-                          onChange={(e) =>
-                            setPlans((prev) =>
-                              prev.map((p) =>
-                                p.id === plan.id
-                                  ? { ...p, allow_without_pay: e.target.checked }
-                                  : p,
-                              ),
-                            )
-                          }
-                        />
-                        Allow Without Pay (Free Enquiry)
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
-                        <input
-                          type="checkbox"
-                          checked={plan.featured}
-                          onChange={(e) =>
-                            setPlans((prev) =>
-                              prev.map((p) =>
-                                p.id === plan.id ? { ...p, featured: e.target.checked } : p,
-                              ),
-                            )
-                          }
-                        />
-                        Featured Highlight
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
-                        <input
-                          type="checkbox"
-                          checked={plan.is_active}
-                          onChange={(e) =>
-                            setPlans((prev) =>
-                              prev.map((p) =>
-                                p.id === plan.id ? { ...p, is_active: e.target.checked } : p,
-                              ),
-                            )
-                          }
-                        />
-                        Active on live site
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => deletePlan(plan.id)}
-                      disabled={savingId === plan.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
-                    >
-                      <Trash2 className="size-3.5" />
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => savePlan(plan)}
-                      disabled={savingId === plan.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
-                    >
-                      {savingId === plan.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Check className="size-3.5" />
-                      )}
-                      Save Plan
-                    </button>
-                  </div>
-                </div>
-              ))}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted">
+                All prices are fetched strictly from the database. Edit or reorder plans below.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowNewPlan((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+              >
+                {showNewPlan ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
+                {showNewPlan ? "Close" : "Add Plan"}
+              </button>
             </div>
 
-            <form
-              onSubmit={createPlan}
-              className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
-            >
-              <h3 className="font-display text-xl font-light text-gold">Add New Pricing Plan</h3>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <input
-                  placeholder="Number (e.g. 05)"
-                  value={newPlan.number}
-                  onChange={(e) => setNewPlan((p) => ({ ...p, number: e.target.value }))}
-                  className="field"
-                />
-                <input
-                  placeholder="Plan Name *"
-                  required
-                  value={newPlan.name}
-                  onChange={(e) => setNewPlan((p) => ({ ...p, name: e.target.value }))}
-                  className="field"
-                />
-                <input
-                  type="number"
-                  placeholder="Price in INR (e.g. 14999)"
-                  value={newPlan.price_amount}
-                  onChange={(e) => setNewPlan((p) => ({ ...p, price_amount: e.target.value }))}
-                  className="field"
-                />
-                <input
-                  placeholder="Linked Service (e.g. Website Development)"
-                  value={newPlan.form_value}
-                  onChange={(e) => setNewPlan((p) => ({ ...p, form_value: e.target.value }))}
-                  className="field"
-                />
-                <textarea
-                  rows={3}
-                  placeholder="Features (one per line)"
-                  value={newPlan.featuresText}
-                  onChange={(e) => setNewPlan((p) => ({ ...p, featuresText: e.target.value }))}
-                  className="field sm:col-span-2 lg:col-span-4"
-                />
-              </div>
-              <div className="mt-4 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingId === "new-plan"}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
-                >
-                  <Plus className="size-3.5" />
-                  Add Plan
-                </button>
-              </div>
-            </form>
+            {showNewPlan ? (
+              <form
+                onSubmit={createPlan}
+                className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
+              >
+                <h3 className="font-display text-xl font-light text-gold">Add New Pricing Plan</h3>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <input
+                    placeholder="Number (e.g. 07)"
+                    value={newPlan.number}
+                    onChange={(e) => setNewPlan((p) => ({ ...p, number: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Plan Name *"
+                    required
+                    value={newPlan.name}
+                    onChange={(e) => setNewPlan((p) => ({ ...p, name: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Price in INR (e.g. 14999)"
+                    value={newPlan.price_amount}
+                    onChange={(e) => setNewPlan((p) => ({ ...p, price_amount: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Linked Service (e.g. Website Development)"
+                    value={newPlan.form_value}
+                    onChange={(e) => setNewPlan((p) => ({ ...p, form_value: e.target.value }))}
+                    className="field"
+                  />
+                  <textarea
+                    rows={3}
+                    placeholder="Features (one per line)"
+                    value={newPlan.featuresText}
+                    onChange={(e) => setNewPlan((p) => ({ ...p, featuresText: e.target.value }))}
+                    className="field sm:col-span-2 lg:col-span-4"
+                  />
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingId === "new-plan"}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Plan
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            <div className="grid gap-3">
+              {pagedPlans.map((plan, idx) => {
+                const index = (plansPage - 1) * PAGE_SIZE + idx;
+                const isEditing = editingPlanId === plan.id;
+                return (
+                  <div key={plan.id} className="rounded-[4px] border border-line bg-[#101216] p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs text-dim">{plan.number}</span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-medium text-ink">{plan.name}</h3>
+                            <span className="font-display text-lg text-gold">
+                              {plan.price_display}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase",
+                                plan.is_active
+                                  ? "bg-[#121C17] text-[#9ECDB5]"
+                                  : "bg-[#1B1211] text-[#E0A79F]",
+                              )}
+                            >
+                              {plan.is_active ? "Active" : "Hidden"}
+                            </span>
+                            {plan.allow_pay ? (
+                              <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] text-gold uppercase">
+                                Pay Now
+                              </span>
+                            ) : null}
+                            {plan.allow_without_pay ? (
+                              <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted uppercase">
+                                Free Enquiry
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 text-xs text-dim">{plan.price_note}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => reorderPlan(index, -1)}
+                          disabled={index === 0 || savingId === plan.id}
+                          aria-label="Move up"
+                          className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
+                        >
+                          <ArrowUp className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => reorderPlan(index, 1)}
+                          disabled={index === plans.length - 1 || savingId === plan.id}
+                          aria-label="Move down"
+                          className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
+                        >
+                          <ArrowDown className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPlanId(isEditing ? null : plan.id)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft hover:border-gold/50 hover:text-gold"
+                        >
+                          <Pencil className="size-3" />
+                          {isEditing ? "Close" : "Edit"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEditing ? (
+                      <div className="mt-4 border-t border-line pt-4">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Number
+                            </label>
+                            <input
+                              value={plan.number}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, number: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Plan Name
+                            </label>
+                            <input
+                              value={plan.name}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, name: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              DB Price (INR, blank = Custom)
+                            </label>
+                            <input
+                              type="number"
+                              value={plan.price_amount ?? ""}
+                              onChange={(e) => {
+                                const val = e.target.value === "" ? null : Number(e.target.value);
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id
+                                      ? {
+                                          ...p,
+                                          price_amount: val,
+                                          price_display:
+                                            val !== null
+                                              ? `₹${val.toLocaleString("en-IN")}`
+                                              : "Let's Talk",
+                                        }
+                                      : p,
+                                  ),
+                                );
+                              }}
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Price Display
+                            </label>
+                            <input
+                              value={plan.price_display}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, price_display: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Price Note
+                            </label>
+                            <input
+                              value={plan.price_note}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, price_note: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              CTA Label
+                            </label>
+                            <input
+                              value={plan.cta}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, cta: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Linked Service
+                            </label>
+                            <input
+                              value={plan.form_value}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, form_value: e.target.value } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Badge Tag (Optional)
+                            </label>
+                            <input
+                              value={plan.tag ?? ""}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id ? { ...p, tag: e.target.value || null } : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2 lg:col-span-4">
+                            <label className="mb-1 block text-[10.5px] tracking-[0.14em] text-dim uppercase">
+                              Features (One per line)
+                            </label>
+                            <textarea
+                              rows={4}
+                              value={plan.features.join("\n")}
+                              onChange={(e) =>
+                                setPlans((prev) =>
+                                  prev.map((p) =>
+                                    p.id === plan.id
+                                      ? { ...p, features: e.target.value.split("\n") }
+                                      : p,
+                                  ),
+                                )
+                              }
+                              className="field"
+                            />
+                          </div>
+
+                          <div className="flex flex-wrap gap-5 sm:col-span-2 lg:col-span-4">
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
+                              <input
+                                type="checkbox"
+                                checked={plan.allow_pay}
+                                onChange={(e) =>
+                                  setPlans((prev) =>
+                                    prev.map((p) =>
+                                      p.id === plan.id ? { ...p, allow_pay: e.target.checked } : p,
+                                    ),
+                                  )
+                                }
+                              />
+                              Allow Pay Now
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
+                              <input
+                                type="checkbox"
+                                checked={plan.allow_without_pay}
+                                onChange={(e) =>
+                                  setPlans((prev) =>
+                                    prev.map((p) =>
+                                      p.id === plan.id
+                                        ? { ...p, allow_without_pay: e.target.checked }
+                                        : p,
+                                    ),
+                                  )
+                                }
+                              />
+                              Allow Free Enquiry
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
+                              <input
+                                type="checkbox"
+                                checked={plan.featured}
+                                onChange={(e) =>
+                                  setPlans((prev) =>
+                                    prev.map((p) =>
+                                      p.id === plan.id ? { ...p, featured: e.target.checked } : p,
+                                    ),
+                                  )
+                                }
+                              />
+                              Featured Highlight
+                            </label>
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-soft">
+                              <input
+                                type="checkbox"
+                                checked={plan.is_active}
+                                onChange={(e) =>
+                                  setPlans((prev) =>
+                                    prev.map((p) =>
+                                      p.id === plan.id ? { ...p, is_active: e.target.checked } : p,
+                                    ),
+                                  )
+                                }
+                              />
+                              Active on live site
+                            </label>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-end gap-3">
+                          <button
+                            type="button"
+                            onClick={() => deletePlan(plan.id)}
+                            disabled={savingId === plan.id}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
+                          >
+                            <Trash2 className="size-3.5" />
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => savePlan(plan)}
+                            disabled={savingId === plan.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+                          >
+                            {savingId === plan.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Check className="size-3.5" />
+                            )}
+                            Save Plan
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <PaginationBar
+              page={plansPage}
+              totalItems={plans.length}
+              onPageChange={setPlansPage}
+            />
           </div>
         ) : null}
       </main>
+      </div>
     </div>
   );
 }
