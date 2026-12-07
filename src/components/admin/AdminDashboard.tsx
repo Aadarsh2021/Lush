@@ -19,6 +19,8 @@ import {
   Menu,
   MessageCircle,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   RefreshCw,
@@ -126,6 +128,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [showNewService, setShowNewService] = useState(false);
   const [showNewPlan, setShowNewPlan] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [enquiriesPage, setEnquiriesPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [servicesPage, setServicesPage] = useState(1);
@@ -566,21 +569,42 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         />
       ) : null}
 
-      {/* Left Sidepanel */}
+      {/* Left Sidepanel (fixed height, zero scroll, collapsible on desktop) */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-line bg-[#0C0E11] p-5 transition-transform duration-200 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-hidden border-r border-line bg-[#0C0E11] transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+          sidebarCollapsed ? "lg:w-[76px] p-3" : "lg:w-64 p-5",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div>
-          <div className="flex items-center justify-between border-b border-line pb-4">
-            <div>
-              <p className="text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
-                Lush Studio
-              </p>
-              <h1 className="font-display text-xl font-light text-ink">Admin Panel</h1>
-            </div>
+          <div
+            className={cn(
+              "flex items-center border-b border-line pb-4",
+              sidebarCollapsed ? "justify-center" : "justify-between",
+            )}
+          >
+            {!sidebarCollapsed ? (
+              <div>
+                <p className="text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
+                  Lush Studio
+                </p>
+                <h1 className="font-display text-xl font-light text-ink">Admin Panel</h1>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              className="hidden rounded-[4px] border border-line p-1.5 text-dim transition-colors hover:border-gold/50 hover:text-gold lg:inline-flex"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="size-4" />
+              ) : (
+                <PanelLeftClose className="size-4" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -599,29 +623,33 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 <button
                   key={item.id}
                   type="button"
+                  title={item.label}
                   onClick={() => {
                     setTab(item.id);
                     setSidebarOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-[4px] px-3 py-2.5 text-xs font-medium transition-colors",
+                    "flex w-full items-center rounded-[4px] py-2.5 text-xs font-medium transition-colors",
+                    sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
                     active
                       ? "bg-gold text-[#0A0B0D]"
                       : "text-soft hover:bg-[#14171C] hover:text-ink",
                   )}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="size-4" />
-                    {item.label}
+                    <Icon className="size-4 shrink-0" />
+                    {!sidebarCollapsed ? <span>{item.label}</span> : null}
                   </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 font-mono text-[10px]",
-                      active ? "bg-[#0A0B0D]/15 text-[#0A0B0D]" : "bg-[#15181D] text-dim",
-                    )}
-                  >
-                    {item.count}
-                  </span>
+                  {!sidebarCollapsed ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-mono text-[10px]",
+                        active ? "bg-[#0A0B0D]/15 text-[#0A0B0D]" : "bg-[#15181D] text-dim",
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -629,22 +657,32 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         </div>
 
         <div className="space-y-2 border-t border-line pt-4">
-          <p className="truncate px-1 text-[11px] text-dim">{userEmail}</p>
+          {!sidebarCollapsed ? (
+            <p className="truncate px-1 text-[11px] text-dim">{userEmail}</p>
+          ) : null}
           <Link
             href="/"
             target="_blank"
-            className="flex w-full items-center justify-between rounded-[4px] border border-line px-3 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
+            title="View Live Site"
+            className={cn(
+              "flex w-full items-center rounded-[4px] border border-line py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold",
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+            )}
           >
-            <span>View Live Site</span>
-            <ExternalLink className="size-3.5" />
+            {!sidebarCollapsed ? <span>View Live Site</span> : null}
+            <ExternalLink className="size-3.5 shrink-0" />
           </Link>
           <button
             type="button"
             onClick={signOut}
-            className="flex w-full items-center justify-between rounded-[4px] border border-line px-3 py-2 text-xs text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
+            title="Sign out"
+            className={cn(
+              "flex w-full items-center rounded-[4px] border border-line py-2 text-xs text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]",
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+            )}
           >
-            <span>Sign out</span>
-            <LogOut className="size-3.5" />
+            {!sidebarCollapsed ? <span>Sign out</span> : null}
+            <LogOut className="size-3.5 shrink-0" />
           </button>
         </div>
       </aside>
