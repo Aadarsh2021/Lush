@@ -25,11 +25,11 @@ export function BrandMark({
       <img
         src="/images/lush-logo.svg"
         alt="Lush Software Development"
-        width={700}
-        height={100}
+        width={1120}
+        height={260}
         loading="eager"
         decoding="async"
-        className="block h-[24px] w-auto object-contain transition-opacity duration-300 group-hover:opacity-85 min-[375px]:h-[27px] sm:h-[30px] lg:h-[32px]"
+        className="block h-[36px] w-auto object-contain transition-opacity duration-300 group-hover:opacity-85 min-[375px]:h-[40px] sm:h-[44px] lg:h-[48px]"
       />
     </a>
   );
