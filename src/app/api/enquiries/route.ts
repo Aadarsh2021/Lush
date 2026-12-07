@@ -23,21 +23,21 @@ export async function POST(request: Request) {
     const message = String(body.message ?? "").trim();
     const planId = body.planId ? String(body.planId).trim() : null;
 
-    if (name.length < 2) {
-      return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
+    if (name.length < 2 || name.length > 120) {
+      return NextResponse.json({ error: "Please enter a valid full name (2–120 characters)." }, { status: 400 });
     }
-    if (!EMAIL_PATTERN.test(email)) {
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
-    if (!PHONE_DIGITS.test(phone.replace(/[^\d]/g, ""))) {
+    if (phone.length > 30 || !PHONE_DIGITS.test(phone.replace(/[^\d]/g, ""))) {
       return NextResponse.json({ error: "Please enter a valid phone number." }, { status: 400 });
     }
-    if (!service) {
-      return NextResponse.json({ error: "Please select a service." }, { status: 400 });
+    if (!service || service.length > 120) {
+      return NextResponse.json({ error: "Please select a valid service." }, { status: 400 });
     }
-    if (message.length < 20) {
+    if (message.length < 20 || message.length > 5000) {
       return NextResponse.json(
-        { error: "Please share at least 20 characters about your project." },
+        { error: "Please share between 20 and 5000 characters about your project." },
         { status: 400 },
       );
     }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, JetBrains_Mono, Manrope } from "next/font/google";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -31,19 +32,64 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const SITE_URL = getSiteUrl();
+
 export const metadata: Metadata = {
-  title: "Lush Software Development | Premium Website & App Development Studio in Delhi",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Lush Software Development | Premium Website & App Development Studio in Delhi",
+    template: "%s | Lush Software Development",
+  },
   description:
-    "Lush Software Development is a premium digital studio in New Delhi crafting custom websites, e-commerce platforms and mobile applications for ambitious businesses.",
+    "Lush Software Development is a premium digital studio in New Delhi crafting custom websites, e-commerce stores, business dashboards, and mobile applications for ambitious businesses.",
+  applicationName: "Lush Software Development",
+  category: "technology",
   keywords: [
+    "Lush Software Development",
+    "Lush Software",
+    "Lush Web Development",
     "Website Development Company in Delhi",
     "Website Designing Company in Delhi",
+    "Web Development Agency New Delhi",
+    "Custom Website Development India",
+    "Next.js Development Company",
+    "React Web Development",
     "E-commerce Website Development",
+    "Online Store Development India",
     "Mobile App Development Company",
-    "Custom Web Development Services",
+    "Android and iOS App Development",
+    "Cross Platform App Development",
+    "Custom Web Solutions",
+    "Business Dashboard Development",
+    "Booking System Development",
+    "SaaS Development Company",
+    "UI UX Design Studio Delhi",
+    "Greater Kailash Web Developer",
+    "South Delhi Software Company",
+    "Delhi NCR App Developers",
   ],
-  authors: [{ name: "Lush Software Development" }],
-  robots: { index: true, follow: true },
+  authors: [{ name: "Lush Software Development", url: SITE_URL }],
+  creator: "Lush Software Development",
+  publisher: "Lush Software Development",
+  alternates: {
+    canonical: "/",
+  },
+  formatDetection: {
+    telephone: true,
+    email: true,
+    address: true,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: "/images/favicon.svg",
     shortcut: "/images/favicon.svg",
@@ -52,6 +98,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
+    url: "/",
     siteName: "Lush Software Development",
     title: "Lush Software Development | Digital experiences, beautifully engineered",
     description:
@@ -59,79 +106,111 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/architecture.webp",
-        alt: "Architectural detail in pale stone and blue glass",
+        width: 1200,
+        height: 630,
+        alt: "Lush Software Development — Premium Website & App Development Studio in New Delhi",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Lush Software Development | Premium Digital Studio, New Delhi",
-    description: "Websites, e-commerce and mobile applications, designed with intent and engineered for performance.",
+    description:
+      "Websites, e-commerce and mobile applications, designed with intent and engineered for performance.",
     images: ["/images/architecture.webp"],
   },
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: "Lush Software Development",
-  description:
-    "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",
-  telephone: "+91-79999-99477",
-  priceRange: "₹₹",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "R-254, Greater Kailash-1",
-    addressLocality: "New Delhi",
-    postalCode: "110048",
-    addressCountry: "IN",
-  },
-  areaServed: ["New Delhi", "Delhi NCR", "India"],
-  knowsAbout: [
-    "Website Development",
-    "E-commerce Website Development",
-    "Custom Web Solutions",
-    "Mobile App Development",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: "Lush Software Development",
+      description:
+        "Website, e-commerce, custom web platform, and mobile application development studio in New Delhi.",
+      inLanguage: "en-IN",
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Lush Software Development",
+      url: SITE_URL,
+      logo: `${SITE_URL}/images/lush-logo.svg`,
+      image: `${SITE_URL}/images/architecture.webp`,
+      description:
+        "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",
+      telephone: "+91-79999-99477",
+      priceRange: "₹₹",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "R-254, Greater Kailash-1",
+        addressLocality: "New Delhi",
+        postalCode: "110048",
+        addressCountry: "IN",
+      },
+      contactPoint: {
+        "@type": "ContactPoint",
+        telephone: "+91-79999-99477",
+        contactType: "sales",
+        areaServed: "IN",
+        availableLanguage: ["English", "Hindi"],
+      },
+      areaServed: ["New Delhi", "Delhi NCR", "India"],
+      knowsAbout: [
+        "Website Development",
+        "E-commerce Website Development",
+        "Custom Web Solutions",
+        "Mobile App Development",
+        "Next.js",
+        "UI/UX Design",
+      ],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Digital development services",
+        itemListElement: [
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Website Development",
+              description:
+                "Professional websites with beautiful design, responsive layouts and performance-focused development.",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "E-commerce Development",
+              description:
+                "Modern online stores designed for seamless shopping, secure payments and business growth.",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Custom Web Solutions",
+              description:
+                "Custom dashboards, booking systems, business platforms and tailored digital solutions.",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Mobile App Development",
+              description:
+                "Modern Android, iOS and cross-platform applications designed around user experience.",
+            },
+          },
+        ],
+      },
+    },
   ],
-  hasOfferCatalog: {
-    "@type": "OfferCatalog",
-    name: "Digital development services",
-    itemListElement: [
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "Website Development",
-          description:
-            "Professional websites with beautiful design, responsive layouts and performance-focused development.",
-        },
-      },
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "E-commerce Development",
-          description: "Modern online stores designed for seamless shopping, secure payments and business growth.",
-        },
-      },
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "Custom Web Solutions",
-          description: "Custom dashboards, booking systems, business platforms and tailored digital solutions.",
-        },
-      },
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "Mobile App Development",
-          description: "Modern Android, iOS and cross-platform applications designed around user experience.",
-        },
-      },
-    ],
-  },
 };
 
 export default function RootLayout({
@@ -144,7 +223,7 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       </head>
       <body>
