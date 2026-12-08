@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
     <SubpageShell
       eyebrow="Legal · Privacy"
       title="Privacy Policy"
-      subtitle="Effective Date: December 8, 2026 — Lush Software Development, Greater Kailash-1, New Delhi."
+      subtitle="Lush Software Development, Greater Kailash-1, New Delhi."
     >
       <div className="space-y-8 text-[15px] leading-[1.85] font-light text-muted">
         <section>

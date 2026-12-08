@@ -14,7 +14,7 @@ export default function RefundPolicyPage() {
     <SubpageShell
       eyebrow="Legal · Refunds"
       title="Refund &amp; Cancellation Policy"
-      subtitle="Effective Date: December 8, 2026 — Clear and transparent terms for online bookings and project milestones."
+      subtitle="Clear and transparent terms for online bookings and project milestones."
     >
       <div className="space-y-8 text-[15px] leading-[1.85] font-light text-muted">
         <section>

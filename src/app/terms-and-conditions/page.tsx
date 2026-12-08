@@ -14,7 +14,7 @@ export default function TermsAndConditionsPage() {
     <SubpageShell
       eyebrow="Legal · Terms"
       title="Terms &amp; Conditions"
-      subtitle="Effective Date: December 8, 2026 — Please read these terms carefully before engaging Lush Software Development."
+      subtitle="Please read these terms carefully before engaging Lush Software Development."
     >
       <div className="space-y-8 text-[15px] leading-[1.85] font-light text-muted">
         <section>
