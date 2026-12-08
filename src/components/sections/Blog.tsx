@@ -20,7 +20,7 @@ function formatDate(iso: string): string {
 
 export function Blog({ posts }: { posts: BlogPostItem[] }) {
   const scope = useReveals<HTMLElement>();
-  const featuredPosts = posts.slice(0, 3);
+  const featuredPosts = posts.slice(0, 6);
 
   if (featuredPosts.length === 0) return null;
 
