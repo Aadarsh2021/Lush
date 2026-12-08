@@ -1,16 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { useReveals } from "@/lib/motion";
 import { BrandMark } from "./ui";
 import { CONTACT, requestService, type ServiceValue } from "@/lib/contact";
 
 const NAV_LINKS = [
-  { label: "Home", href: "#home" },
-  { label: "Services", href: "#services" },
-  { label: "Our Work", href: "#work" },
-  { label: "About", href: "#approach" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", href: "/#home" },
+  { label: "Services", href: "/#services" },
+  { label: "Our Work", href: "/#work" },
+  { label: "About", href: "/#approach" },
+];
+
+const LEGAL_LINKS = [
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms & Conditions", href: "/terms-and-conditions" },
+  { label: "Refund Policy", href: "/refund-policy" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const SERVICE_LINKS: { label: string; value: ServiceValue }[] = [
@@ -48,9 +55,9 @@ export function Footer() {
           Lush Software Development
         </h2>
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 border-b border-line py-14 sm:grid-cols-2 lg:grid-cols-12 lg:gap-y-0 lg:py-16">
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-3">
             <div data-reveal>
-              <BrandMark tone="light" />
+              <BrandMark tone="light" href="/" />
             </div>
             <p
               data-reveal
@@ -107,12 +114,28 @@ export function Footer() {
               {SERVICE_LINKS.map((link) => (
                 <li key={link.value}>
                   <a
-                    href="#contact"
+                    href="/#contact"
                     onClick={() => requestService(link.value)}
                     className="link-line inline-flex min-h-11 items-center text-[15px] font-light text-muted transition-colors hover:text-gold-bright sm:min-h-0 sm:text-[14.5px]"
                   >
                     {link.label}
                   </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Legal and contact" className="lg:col-span-2" data-reveal>
+            <h3 className="text-[10px] font-medium tracking-[0.22em] text-dim uppercase sm:text-[9.5px]">Legal</h3>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {LEGAL_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="link-line inline-flex min-h-11 items-center text-[15px] font-light text-muted transition-colors hover:text-gold-bright sm:min-h-0 sm:text-[14.5px]"
+                  >
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
