@@ -162,6 +162,8 @@ export function Header() {
 
   const goTo = (href: string) => {
     setOpen(false);
+    document.body.style.overflow = "";
+    resumeLenis();
     window.setTimeout(() => {
       lenisScrollTo(href, { immediate: prefersReducedMotion() });
       try {
@@ -169,7 +171,7 @@ export function Header() {
       } catch {
         /* hash updates may be blocked in sandboxed previews */
       }
-    }, 320);
+    }, 120);
   };
 
   return (

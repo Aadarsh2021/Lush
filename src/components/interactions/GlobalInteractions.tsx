@@ -180,6 +180,10 @@ function PageTransition() {
     gsap.set([ribbon, line], { scaleY: 0, scaleX: 0, transformOrigin: "top" });
 
     const scrollToTarget = (hash: string) => {
+      if (hash === "#home") {
+        lenisScrollTo(0, { immediate: true });
+        return true;
+      }
       const target = document.querySelector<HTMLElement>(hash);
       if (!target) return false;
       const hadTabIndex = target.hasAttribute("tabindex");

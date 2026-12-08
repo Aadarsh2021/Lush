@@ -11,7 +11,28 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
  * headers, the gold progress bar, and window scroll listeners keep working.
  */
 
-const HEADER_OFFSET = -104; // matches html { scroll-padding-top: 6.5rem }
+function getScrolledHeaderHeight(): number {
+  if (typeof window === "undefined") return 74;
+  return window.innerWidth >= 1024 ? 74 : 64;
+}
+
+function resolveScrollTop(target: ScrollToTarget, customOffset?: number): number {
+  if (typeof target === "number") {
+    return Math.max(0, target + (customOffset ?? 0));
+  }
+
+  if (typeof target === "string" && (target === "top" || target === "start" || target === "#home")) {
+    return 0;
+  }
+
+  const element =
+    typeof target === "string" ? document.querySelector<HTMLElement>(target) : target;
+
+  if (!element) return 0;
+
+  const offset = customOffset ?? -getScrolledHeaderHeight();
+  return Math.max(0, Math.round(element.getBoundingClientRect().top + window.scrollY + offset));
+}
 
 let instance: Lenis | null = null;
 let ticker: ((time: number) => void) | null = null;
@@ -91,11 +112,13 @@ export function resumeLenis() {
  * is not running so reduced-motion users and first paint still land correctly.
  */
 export function lenisScrollTo(target: ScrollToTarget, options: ScrollToOptions = {}) {
-  const { offset = HEADER_OFFSET, immediate = false, duration, lock, onComplete } = options;
+  const { offset, immediate = false, duration, lock, onComplete } = options;
+  const targetTop = resolveScrollTop(target, offset);
 
   if (instance) {
-    instance.scrollTo(target, {
-      offset,
+    instance.start();
+    instance.resize();
+    instance.scrollTo(targetTop, {
       immediate,
       duration,
       lock,
@@ -107,28 +130,9 @@ export function lenisScrollTo(target: ScrollToTarget, options: ScrollToOptions =
   const reduced =
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (typeof target === "number") {
-    window.scrollTo({ top: target, behavior: immediate || reduced ? "auto" : "smooth" });
-    onComplete?.();
-    return;
-  }
-
-  const element =
-    typeof target === "string"
-      ? target === "top" || target === "start"
-        ? null
-        : document.querySelector<HTMLElement>(target)
-      : target;
-
-  if (!element) {
-    window.scrollTo({ top: 0, behavior: immediate || reduced ? "auto" : "smooth" });
-    onComplete?.();
-    return;
-  }
-
-  element.scrollIntoView({
+  window.scrollTo({
+    top: targetTop,
     behavior: immediate || reduced ? "auto" : "smooth",
-    block: "start",
   });
   onComplete?.();
 }
