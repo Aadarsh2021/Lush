@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { SubpageShell } from "@/components/SubpageShell";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/ui";
+import { Footer } from "@/components/Footer";
+import { BlogFeed } from "@/components/BlogFeed";
 import { getPublishedBlogs } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -9,84 +11,55 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Blog & Digital Insights",
   description:
-    "Guides on website development cost in Delhi, e-commerce with Razorpay & UPI, mobile apps, and custom web software by Lush Software Development.",
+    "Guides on website development cost in Delhi, e-commerce with Razorpay & UPI, mobile apps, local SEO, and custom web software by Lush Software Development.",
   alternates: { canonical: "/blog" },
 };
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
-}
 
 export default async function BlogIndexPage() {
   const posts = await getPublishedBlogs();
 
   return (
-    <SubpageShell
-      eyebrow="Journal · New Delhi"
-      title="Insights &amp; Guides"
-      subtitle="Practical articles on website pricing, e-commerce architecture, mobile apps, and SEO for businesses across India."
-    >
-      <div className="space-y-8">
-        {posts.map((post) => (
-          <article
-            key={post.id}
-            className="group overflow-hidden rounded-[4px] border border-line bg-[#0C0E12] transition-colors hover:border-gold/45"
-          >
-            {post.image_url ? (
-              <Link href={`/blog/${post.slug}`} className="block overflow-hidden border-b border-line">
-                <img
-                  src={post.image_url}
-                  alt={post.title}
-                  className="h-52 w-full object-cover transition-transform duration-500 group-hover:scale-[1.02] sm:h-64"
-                />
-              </Link>
-            ) : null}
+    <div className="relative min-h-screen bg-paper text-ink">
+      <header className="sticky top-0 z-40 border-b border-line bg-[#08090B]/90 backdrop-blur-xl">
+        <div className="shell flex h-[72px] items-center justify-between gap-4">
+          <BrandMark href="/" />
+          <div className="flex items-center gap-3">
+            <Link
+              href="/contact"
+              className="hidden items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-[11.5px] font-medium tracking-[0.1em] text-[#08090B] uppercase transition-colors hover:bg-gold-bright sm:inline-flex"
+            >
+              Start a Project
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-4 py-2 text-[12px] font-medium tracking-[0.12em] text-soft uppercase transition-colors hover:border-gold/50 hover:text-gold-bright"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </header>
 
-            <div className="p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium tracking-[0.16em] text-dim uppercase">
-                <span className="text-gold">{post.category}</span>
-                <span>
-                  {formatDate(post.published_at)} · {post.read_time}
-                </span>
-              </div>
+      <main className="shell py-14 sm:py-20">
+        <div className="max-w-3xl">
+          <p className="eyebrow">Journal · Insights · New Delhi</p>
+          <h1 className="mt-4 font-display text-[clamp(2.4rem,5.5vw,4.1rem)] leading-[1.04] font-light tracking-[-0.025em] text-ink">
+            Engineering, commerce &amp; growth insights.
+          </h1>
+          <p className="mt-4 text-[16px] leading-[1.75] font-light text-muted sm:text-[17px]">
+            In-depth guides on website pricing in Delhi &amp; India, Razorpay e-commerce stores,
+            custom web dashboards, mobile apps, and Google SEO.
+          </p>
+        </div>
 
-              <h2 className="mt-3 font-display text-[1.7rem] leading-[1.2] font-normal tracking-[-0.015em] text-ink transition-colors group-hover:text-gold-bright">
-                <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-              </h2>
+        <div className="mt-10">
+          <BlogFeed posts={posts} />
+        </div>
+      </main>
 
-              <p className="mt-3 text-[15px] leading-[1.75] font-light text-muted">{post.excerpt}</p>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <div className="flex flex-wrap gap-2">
-                  {post.keywords.slice(0, 3).map((kw) => (
-                    <span
-                      key={kw}
-                      className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-dim"
-                    >
-                      {kw}
-                    </span>
-                  ))}
-                </div>
-                <Link
-                  href={`/blog/${post.slug}`}
-                  className="inline-flex items-center gap-1.5 text-[12px] font-medium tracking-[0.12em] text-gold uppercase hover:text-gold-bright"
-                >
-                  Read article
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-    </SubpageShell>
+      <Footer />
+    </div>
   );
 }
