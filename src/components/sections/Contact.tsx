@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CreditCard,
   Loader2,
+  Mail,
   MapPin,
   MessageCircle,
   Phone,
@@ -662,6 +663,30 @@ export function Contact({
                 </span>
                 <ArrowUpRight
                   className="size-4 text-dim transition-all duration-400 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-gold"
+                  aria-hidden="true"
+                />
+              </a>
+
+              <a
+                data-reveal-item
+                href={CONTACT.emailHref}
+                className="group flex min-h-[68px] items-center justify-between gap-4 border-b border-line py-4 transition-colors hover:border-gold/40 sm:py-5"
+              >
+                <span className="flex items-center gap-3.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-gold/25 bg-transparent text-gold transition-colors group-hover:border-gold group-hover:bg-gold group-hover:text-[#0A0B0D]">
+                    <Mail className="size-4" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-[10.5px] font-medium tracking-[0.18em] text-dim uppercase">
+                      Email
+                    </span>
+                    <span className="mt-1 block break-all text-[15.5px] font-medium tracking-[-0.005em] text-ink">
+                      {CONTACT.email}
+                    </span>
+                  </span>
+                </span>
+                <ArrowUpRight
+                  className="size-4 shrink-0 text-dim transition-all duration-400 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-gold"
                   aria-hidden="true"
                 />
               </a>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ArrowUpRight, Phone } from "lucide-react";
+import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { BrandMark } from "./ui";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -351,6 +351,14 @@ export function Header() {
               >
                 <Phone className="size-4 text-gold" aria-hidden="true" />
                 +91 79999 99477
+              </a>
+              <a
+                href="mailto:info@lushsoftwaredevelopment.com"
+                tabIndex={open ? 0 : -1}
+                className="flex min-h-11 items-center gap-2 text-[14.5px] break-all text-muted transition-colors hover:text-ink"
+              >
+                <Mail className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                info@lushsoftwaredevelopment.com
               </a>
             </div>
             <div className="sm:text-right">

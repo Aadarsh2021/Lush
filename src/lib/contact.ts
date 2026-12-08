@@ -24,6 +24,8 @@ export function requestPlan(payload: { planId: string; service: ServiceValue }) 
 export const CONTACT = {
   phoneDisplay: "+91 79999 99477",
   phoneHref: "tel:+917999999477",
+  email: "info@lushsoftwaredevelopment.com",
+  emailHref: "mailto:info@lushsoftwaredevelopment.com",
   whatsappHref: "https://wa.me/917999999477",
   mapsHref:
     "https://www.google.com/maps/search/?api=1&query=R-254%2C%20Greater%20Kailash-1%2C%20New%20Delhi%20110048",

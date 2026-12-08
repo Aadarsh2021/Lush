@@ -143,6 +143,7 @@ const jsonLd = {
       description:
         "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",
       telephone: "+91-79999-99477",
+      email: "info@lushsoftwaredevelopment.com",
       priceRange: "₹₹",
       address: {
         "@type": "PostalAddress",
@@ -154,6 +155,7 @@ const jsonLd = {
       contactPoint: {
         "@type": "ContactPoint",
         telephone: "+91-79999-99477",
+        email: "info@lushsoftwaredevelopment.com",
         contactType: "sales",
         areaServed: "IN",
         availableLanguage: ["English", "Hindi"],

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, ArrowUpRight, MessageCircle, Phone } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { useReveals } from "@/lib/motion";
 import { BrandMark } from "./ui";
 import { CONTACT, requestService, type ServiceValue } from "@/lib/contact";
@@ -75,6 +75,13 @@ export function Footer() {
                 <Phone className="size-3.5" aria-hidden="true" />
                 Call
               </a>
+              <a
+                href={CONTACT.emailHref}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-[11px] font-medium tracking-[0.14em] text-soft/75 uppercase transition-colors hover:border-gold/50 hover:text-gold-bright sm:min-h-10 sm:px-3.5 sm:text-[10.5px]"
+              >
+                <Mail className="size-3.5" aria-hidden="true" />
+                Email
+              </a>
             </div>
           </div>
 
@@ -126,6 +133,9 @@ export function Footer() {
               </a>
               <a href={CONTACT.phoneHref} className="link-line inline-flex min-h-11 w-fit items-center py-1 transition-colors hover:text-gold-bright sm:min-h-0">
                 {CONTACT.phoneDisplay}
+              </a>
+              <a href={CONTACT.emailHref} className="link-line inline-flex min-h-11 w-fit items-center py-1 break-all transition-colors hover:text-gold-bright sm:min-h-0">
+                {CONTACT.email}
               </a>
               <a
                 href={CONTACT.whatsappHref}
