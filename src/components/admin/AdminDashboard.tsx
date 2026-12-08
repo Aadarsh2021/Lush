@@ -12,6 +12,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  FileText,
   Inbox,
   Layers,
   Loader2,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
+  BlogPostItem,
   EnquiryItem,
   EnquiryStatus,
   PaymentItem,
@@ -39,7 +41,7 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/utils/cn";
 
-type Tab = "enquiries" | "payments" | "services" | "plans";
+type Tab = "enquiries" | "payments" | "services" | "plans" | "blogs";
 const PAGE_SIZE = 10;
 
 function PaginationBar({
@@ -119,6 +121,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [payments, setPayments] = useState<PaymentItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [plans, setPlans] = useState<PricingPlanItem[]>([]);
+  const [blogs, setBlogs] = useState<BlogPostItem[]>([]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>("all");
@@ -126,14 +129,17 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
+  const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
   const [showNewService, setShowNewService] = useState(false);
   const [showNewPlan, setShowNewPlan] = useState(false);
+  const [showNewBlog, setShowNewBlog] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [enquiriesPage, setEnquiriesPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [servicesPage, setServicesPage] = useState(1);
   const [plansPage, setPlansPage] = useState(1);
+  const [blogsPage, setBlogsPage] = useState(1);
 
   const [newService, setNewService] = useState({
     number: "05",
@@ -161,6 +167,19 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     sort_order: 7,
   });
 
+  const [newBlog, setNewBlog] = useState({
+    title: "",
+    slug: "",
+    category: "Web Development",
+    read_time: "4 min read",
+    excerpt: "",
+    content: "",
+    meta_title: "",
+    meta_description: "",
+    keywordsText: "",
+    is_published: true,
+  });
+
   const notify = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(""), 3000);
@@ -170,16 +189,18 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     if (!silent) setLoading(true);
     setError("");
     try {
-      const [enqRes, srvRes, plnRes] = await Promise.all([
+      const [enqRes, srvRes, plnRes, blgRes] = await Promise.all([
         fetch("/api/admin/enquiries", { cache: "no-store" }),
         fetch("/api/admin/services", { cache: "no-store" }),
         fetch("/api/admin/plans", { cache: "no-store" }),
+        fetch("/api/admin/blogs", { cache: "no-store" }).catch(() => null),
       ]);
 
-      const [enqJson, srvJson, plnJson] = await Promise.all([
+      const [enqJson, srvJson, plnJson, blgJson] = await Promise.all([
         enqRes.json(),
         srvRes.json(),
         plnRes.json(),
+        blgRes && blgRes.ok ? blgRes.json().catch(() => ({ blogs: [] })) : Promise.resolve({ blogs: [] }),
       ]);
 
       if (!enqRes.ok) throw new Error(enqJson.error || "Failed to load enquiries");
@@ -190,6 +211,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       setPayments(enqJson.payments ?? []);
       setServices(srvJson.services ?? []);
       setPlans(plnJson.plans ?? []);
+      setBlogs(blgJson.blogs ?? []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
     } finally {
@@ -205,11 +227,11 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     if (!autoRefresh) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      if (editingServiceId || editingPlanId) return;
+      if (editingServiceId || editingPlanId || editingBlogId) return;
       loadAll(true);
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [autoRefresh, editingServiceId, editingPlanId, loadAll]);
+  }, [autoRefresh, editingServiceId, editingPlanId, editingBlogId, loadAll]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -230,12 +252,19 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
           if (!editingPlanId) loadAll(true);
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "blog_posts" },
+        () => {
+          if (!editingBlogId) loadAll(true);
+        },
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [editingServiceId, editingPlanId, loadAll]);
+  }, [editingServiceId, editingPlanId, editingBlogId, loadAll]);
 
   const signOut = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -504,6 +533,78 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
+  const createBlog = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSavingId("new-blog");
+    try {
+      const res = await fetch("/api/admin/blogs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newBlog,
+          keywords: newBlog.keywordsText,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to publish blog post");
+      setBlogs((prev) => [data.blog, ...prev]);
+      setNewBlog({
+        title: "",
+        slug: "",
+        category: "Web Development",
+        read_time: "4 min read",
+        excerpt: "",
+        content: "",
+        meta_title: "",
+        meta_description: "",
+        keywordsText: "",
+        is_published: true,
+      });
+      setShowNewBlog(false);
+      notify("Blog post saved and synced to live site & sitemap.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Create failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const saveBlog = async (blog: BlogPostItem) => {
+    setSavingId(blog.id);
+    try {
+      const res = await fetch("/api/admin/blogs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(blog),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update blog post");
+      setBlogs((prev) => prev.map((b) => (b.id === blog.id ? data.blog : b)));
+      setEditingBlogId(null);
+      notify("Blog post updated.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const deleteBlog = async (id: string) => {
+    setSavingId(id);
+    try {
+      const res = await fetch(`/api/admin/blogs?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete blog post");
+      setBlogs((prev) => prev.filter((b) => b.id !== id));
+      notify("Blog post deleted.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const kpis = useMemo(() => {
     const newEnquiries = enquiries.filter((e) => e.status === "new").length;
     const paidRows = payments.filter((p) => p.status === "paid");
@@ -580,12 +681,17 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     () => plans.slice((plansPage - 1) * PAGE_SIZE, plansPage * PAGE_SIZE),
     [plans, plansPage],
   );
+  const pagedBlogs = useMemo(
+    () => blogs.slice((blogsPage - 1) * PAGE_SIZE, blogsPage * PAGE_SIZE),
+    [blogs, blogsPage],
+  );
 
   const navItems = [
     { id: "enquiries" as const, label: "Enquiries", count: enquiries.length, icon: Inbox },
     { id: "payments" as const, label: "Payments", count: payments.length, icon: CreditCard },
     { id: "services" as const, label: "Services", count: services.length, icon: Layers },
     { id: "plans" as const, label: "Pricing Plans", count: plans.length, icon: Package },
+    { id: "blogs" as const, label: "SEO Blogs", count: blogs.length, icon: FileText },
   ];
 
   return (
@@ -1793,6 +1899,363 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
               page={plansPage}
               totalItems={plans.length}
               onPageChange={setPlansPage}
+            />
+          </div>
+        ) : null}
+
+        {/* SEO BLOGS TAB */}
+        {!loading && tab === "blogs" ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted">
+                Publish SEO articles directly to the homepage Journal section, `/blog`, and `/sitemap.xml`.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowNewBlog((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+              >
+                {showNewBlog ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
+                {showNewBlog ? "Close" : "New Blog Post"}
+              </button>
+            </div>
+
+            {showNewBlog ? (
+              <form
+                onSubmit={createBlog}
+                className="space-y-4 rounded-[4px] border border-gold/30 bg-[#101216] p-5"
+              >
+                <h3 className="font-display text-xl font-light text-gold">Create SEO Blog Post</h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <input
+                    placeholder="Article Title *"
+                    required
+                    value={newBlog.title}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, title: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="URL Slug (auto-generated if blank)"
+                    value={newBlog.slug}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, slug: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Category (e.g. Web Development)"
+                    value={newBlog.category}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, category: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="Read Time (e.g. 4 min read)"
+                    value={newBlog.read_time}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, read_time: e.target.value }))}
+                    className="field"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="Excerpt / Summary *"
+                  value={newBlog.excerpt}
+                  onChange={(e) => setNewBlog((b) => ({ ...b, excerpt: e.target.value }))}
+                  className="field w-full"
+                />
+                <textarea
+                  rows={6}
+                  required
+                  placeholder="Full Article Content * (Use ## for subheadings and - for bullet points)"
+                  value={newBlog.content}
+                  onChange={(e) => setNewBlog((b) => ({ ...b, content: e.target.value }))}
+                  className="field w-full"
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <input
+                    placeholder="SEO Meta Title (optional)"
+                    value={newBlog.meta_title}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, meta_title: e.target.value }))}
+                    className="field"
+                  />
+                  <input
+                    placeholder="SEO Meta Description (optional)"
+                    value={newBlog.meta_description}
+                    onChange={(e) =>
+                      setNewBlog((b) => ({ ...b, meta_description: e.target.value }))
+                    }
+                    className="field"
+                  />
+                </div>
+                <input
+                  placeholder="SEO Keywords (comma separated, e.g. Website Development Delhi, Next.js)"
+                  value={newBlog.keywordsText}
+                  onChange={(e) => setNewBlog((b) => ({ ...b, keywordsText: e.target.value }))}
+                  className="field w-full"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-soft">
+                    <input
+                      type="checkbox"
+                      checked={newBlog.is_published}
+                      onChange={(e) =>
+                        setNewBlog((b) => ({ ...b, is_published: e.target.checked }))
+                      }
+                      className="accent-[#D8B875]"
+                    />
+                    Publish immediately
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={savingId === "new-blog"}
+                    className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright disabled:opacity-60"
+                  >
+                    {savingId === "new-blog" ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Check className="size-3.5" />
+                    )}
+                    Publish Post
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {blogs.length === 0 ? (
+              <div className="rounded-[4px] border border-line bg-[#101216] p-8 text-center text-xs text-muted">
+                No blog posts in database yet. Run <code className="text-gold">supabase/blog_posts.sql</code> in Supabase SQL Editor or click &ldquo;New Blog Post&rdquo; after creating the table.
+              </div>
+            ) : null}
+
+            <div className="space-y-4">
+              {pagedBlogs.map((blog) => {
+                const isEditing = editingBlogId === blog.id;
+                return (
+                  <div
+                    key={blog.id}
+                    className="rounded-[4px] border border-line bg-[#101216] p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
+                          <span className="font-mono text-gold">{blog.category}</span>
+                          <span>·</span>
+                          <span>/blog/{blog.slug}</span>
+                          <span
+                            className={cn(
+                              "rounded-full px-2 py-0.5 text-[10px] uppercase",
+                              blog.is_published
+                                ? "bg-[#121C17] text-[#9ECDB5]"
+                                : "bg-[#1B1211] text-[#E0A79F]",
+                            )}
+                          >
+                            {blog.is_published ? "Published" : "Draft"}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 font-display text-xl font-normal text-ink">
+                          {blog.title}
+                        </h3>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/blog/${blog.slug}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs text-soft hover:border-gold/50 hover:text-gold"
+                        >
+                          <ExternalLink className="size-3" />
+                          View
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingBlogId(isEditing ? null : blog.id)
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs text-soft hover:border-gold/50 hover:text-gold"
+                        >
+                          <Pencil className="size-3" />
+                          {isEditing ? "Close" : "Edit"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEditing ? (
+                      <div className="mt-5 space-y-4 border-t border-line pt-5">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <input
+                            value={blog.title}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id ? { ...b, title: e.target.value } : b,
+                                ),
+                              )
+                            }
+                            placeholder="Title"
+                            className="field"
+                          />
+                          <input
+                            value={blog.slug}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id ? { ...b, slug: e.target.value } : b,
+                                ),
+                              )
+                            }
+                            placeholder="Slug"
+                            className="field"
+                          />
+                          <input
+                            value={blog.category}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id ? { ...b, category: e.target.value } : b,
+                                ),
+                              )
+                            }
+                            placeholder="Category"
+                            className="field"
+                          />
+                          <input
+                            value={blog.read_time}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id ? { ...b, read_time: e.target.value } : b,
+                                ),
+                              )
+                            }
+                            placeholder="Read Time"
+                            className="field"
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={blog.excerpt}
+                          onChange={(e) =>
+                            setBlogs((prev) =>
+                              prev.map((b) =>
+                                b.id === blog.id ? { ...b, excerpt: e.target.value } : b,
+                              ),
+                            )
+                          }
+                          placeholder="Excerpt"
+                          className="field w-full"
+                        />
+                        <textarea
+                          rows={6}
+                          value={blog.content}
+                          onChange={(e) =>
+                            setBlogs((prev) =>
+                              prev.map((b) =>
+                                b.id === blog.id ? { ...b, content: e.target.value } : b,
+                              ),
+                            )
+                          }
+                          placeholder="Content"
+                          className="field w-full"
+                        />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <input
+                            value={blog.meta_title ?? ""}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id ? { ...b, meta_title: e.target.value } : b,
+                                ),
+                              )
+                            }
+                            placeholder="SEO Meta Title"
+                            className="field"
+                          />
+                          <input
+                            value={blog.meta_description ?? ""}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id
+                                    ? { ...b, meta_description: e.target.value }
+                                    : b,
+                                ),
+                              )
+                            }
+                            placeholder="SEO Meta Description"
+                            className="field"
+                          />
+                        </div>
+                        <input
+                          value={blog.keywords.join(", ")}
+                          onChange={(e) =>
+                            setBlogs((prev) =>
+                              prev.map((b) =>
+                                b.id === blog.id
+                                  ? {
+                                      ...b,
+                                      keywords: e.target.value
+                                        .split(",")
+                                        .map((k) => k.trim())
+                                        .filter(Boolean),
+                                    }
+                                  : b,
+                              ),
+                            )
+                          }
+                          placeholder="SEO Keywords (comma separated)"
+                          className="field w-full"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-soft">
+                            <input
+                              type="checkbox"
+                              checked={blog.is_published}
+                              onChange={(e) =>
+                                setBlogs((prev) =>
+                                  prev.map((b) =>
+                                    b.id === blog.id
+                                      ? { ...b, is_published: e.target.checked }
+                                      : b,
+                                  ),
+                                )
+                              }
+                              className="accent-[#D8B875]"
+                            />
+                            Published
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => deleteBlog(blog.id)}
+                              disabled={savingId === blog.id}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
+                            >
+                              <Trash2 className="size-3.5" />
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveBlog(blog)}
+                              disabled={savingId === blog.id}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
+                            >
+                              {savingId === blog.id ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Check className="size-3.5" />
+                              )}
+                              Save Blog
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <PaginationBar
+              page={blogsPage}
+              totalItems={blogs.length}
+              onPageChange={setBlogsPage}
             />
           </div>
         ) : null}

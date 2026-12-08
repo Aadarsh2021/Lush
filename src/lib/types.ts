@@ -65,3 +65,20 @@ export type PaymentItem = {
   paid_at: string | null;
   created_at: string;
 };
+
+export type BlogPostItem = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  category: string;
+  read_time: string;
+  meta_title: string | null;
+  meta_description: string | null;
+  keywords: string[];
+  is_published: boolean;
+  published_at: string;
+  created_at: string;
+  updated_at: string;
+};

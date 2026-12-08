@@ -4,19 +4,23 @@ import { useCallback, useEffect, useState } from "react";
 import { Services } from "@/components/sections/Services";
 import { Work } from "@/components/sections/Work";
 import { Approach } from "@/components/sections/Approach";
+import { Blog } from "@/components/sections/Blog";
 import { Contact } from "@/components/sections/Contact";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { PricingPlanItem, ServiceItem } from "@/lib/types";
+import type { BlogPostItem, PricingPlanItem, ServiceItem } from "@/lib/types";
 
 export function LiveCatalogSections({
   initialServices,
   initialPlans,
+  initialBlogs,
 }: {
   initialServices: ServiceItem[];
   initialPlans: PricingPlanItem[];
+  initialBlogs: BlogPostItem[];
 }) {
   const [services, setServices] = useState<ServiceItem[]>(initialServices);
   const [plans, setPlans] = useState<PricingPlanItem[]>(initialPlans);
+  const [blogs, setBlogs] = useState<BlogPostItem[]>(initialBlogs);
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -25,9 +29,11 @@ export function LiveCatalogSections({
       const data = (await res.json()) as {
         services?: ServiceItem[];
         plans?: PricingPlanItem[];
+        blogs?: BlogPostItem[];
       };
       if (Array.isArray(data.services)) setServices(data.services);
       if (Array.isArray(data.plans)) setPlans(data.plans);
+      if (Array.isArray(data.blogs)) setBlogs(data.blogs);
     } catch {
       // Ignore transient network errors during background sync
     }
@@ -53,6 +59,13 @@ export function LiveCatalogSections({
           refreshCatalog();
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "blog_posts" },
+        () => {
+          refreshCatalog();
+        },
+      )
       .subscribe();
 
     const onFocus = () => {
@@ -71,6 +84,7 @@ export function LiveCatalogSections({
       <Services services={services} />
       <Work />
       <Approach />
+      <Blog posts={blogs} />
       <Contact plans={plans} services={services} />
     </>
   );
