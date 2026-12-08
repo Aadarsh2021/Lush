@@ -366,6 +366,78 @@ export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
     created_at: "2026-12-05T09:00:00.000Z",
     updated_at: "2026-12-08T09:00:00.000Z",
   },
+  {
+    id: "default-blog-04",
+    slug: "how-to-rank-business-website-on-google-delhi-ncr",
+    title: "How to Rank Your Business Website on Google in Delhi NCR (2026 Local SEO Guide)",
+    excerpt:
+      "A step-by-step local SEO playbook for businesses in Delhi NCR — technical speed, schema markup, Google Business Profile signals, and high-intent service pages.",
+    content:
+      "Launching a website is only half the job — ranking on the first page of Google when customers in Delhi NCR search for your service is what drives consistent organic leads without paying for every click.\n\n## 1. Fix Your Technical Foundation First\nGoogle rewards websites that load fast on 4G mobile networks and follow clean crawlability standards.\n\n- Single canonical HTTPS URL (redirecting HTTP and duplicate hosts cleanly)\n- Dynamic XML sitemap and robots.txt blocking private admin routes\n- Clean semantic headings (one H1 per page, clear H2 sections)\n- Fast mobile Core Web Vitals with optimized WebP/SVG assets\n\n## 2. Add LocalBusiness & Service JSON-LD Schema\nStructured data tells Google your exact business name, Greater Kailash-1 / New Delhi address, phone number, and service catalogue. At Lush Software Development, every website ships with JSON-LD schema and Open Graph metadata out of the box.\n\n## 3. Connect Your Website to Google Business Profile\nKeep your Name, Address, and Phone (NAP) identical across your website footer, schema markup, and Google Business Profile. Publish regular updates and link directly to your service or blog pages.\n\n## 4. Publish Location & Problem-Focused Blog Articles\nInstead of generic posts, write detailed guides answering real buyer questions — pricing, timelines, comparisons, and checklists specific to Delhi NCR and India.\n\n## Frequently Asked Questions\n- How long does local SEO take to show results? Initial indexing happens in days; competitive keyword movement typically builds over 4–12 weeks.\n- Do Lush websites come SEO-ready? Yes — canonical tags, sitemap.xml, robots.txt, and JSON-LD schema are built in from day one.\n\nWant an SEO-ready website built for Google rankings? Call or WhatsApp +91 79999 99477 or email info@lushsoftwaredevelopment.com.",
+    category: "SEO & Growth",
+    read_time: "5 min read",
+    meta_title: "Rank Business Website on Google in Delhi NCR (2026 SEO Guide) | Lush",
+    meta_description:
+      "Practical local SEO guide for Delhi NCR businesses: technical speed, JSON-LD schema, Google Business Profile, and content strategy.",
+    keywords: [
+      "SEO Friendly Website Development Delhi",
+      "Local SEO for Business Website India",
+      "Google Ranking Website Design Delhi NCR",
+      "Core Web Vitals Optimization India",
+    ],
+    is_published: true,
+    published_at: "2026-12-06T09:00:00.000Z",
+    created_at: "2026-12-06T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
+  },
+  {
+    id: "default-blog-05",
+    slug: "custom-crm-booking-dashboard-for-indian-businesses",
+    title: "Why Growing Businesses Need a Custom Booking & Admin Dashboard Instead of Spreadsheets",
+    excerpt:
+      "How replacing manual Excel sheets with a custom web dashboard eliminates missed enquiries, tracks Razorpay payments in real time, and saves hours every week.",
+    content:
+      "Most growing service businesses start by tracking leads in WhatsApp chats and Excel spreadsheets. That works for 5 enquiries a week — but as soon as ad campaigns or Google traffic scale up, leads get lost, follow-ups are delayed, and payment tracking turns messy.\n\n## Signs You Have Outgrown Spreadsheets\n- Multiple team members editing different copies of the same enquiry sheet\n- No instant visibility into which leads are new, contacted, or closed\n- Manual reconciliation between Razorpay payments and client enquiries\n- Updating service prices or packages requires calling a developer every time\n\n## What a Custom Admin Dashboard Solves\nAt Lush Software Development in New Delhi, our custom web platforms pair a fast public website with a secure, role-protected studio dashboard:\n\n- Real-time enquiry and payment sync (backed by PostgreSQL / Supabase)\n- One-click status updates, search filters, pagination, and CSV export\n- Live control over services, pricing plans, and SEO blog posts\n- Direct one-tap WhatsApp reply links pre-filled with the client's name and project\n\n## Built for Speed, Security & Ownership\nUnlike expensive SaaS subscriptions with per-user fees, a custom web dashboard belongs to your business, enforces strict server-side authentication, and scales cleanly as your team grows.\n\n## Frequently Asked Questions\n- Can I manage pricing and blogs myself without coding? Yes — our admin panel lets you update plans, services, and blogs in real time.\n- Is my business data secure? Yes — protected by HTTP-only signed sessions, rate limiting, and database row-level security.\n\nReady to automate your workflow? Contact Lush Software Development at +91 79999 99477 or info@lushsoftwaredevelopment.com.",
+    category: "Custom Software",
+    read_time: "5 min read",
+    meta_title: "Custom Booking & Admin Dashboard Development India | Lush",
+    meta_description:
+      "Replace manual spreadsheets with a custom web dashboard, real-time enquiry & Razorpay payment tracking. Built in New Delhi.",
+    keywords: [
+      "Custom Web Solutions Delhi",
+      "Custom Admin Dashboard Development",
+      "Booking System Development India",
+      "Business Automation Software New Delhi",
+    ],
+    is_published: true,
+    published_at: "2026-12-07T09:00:00.000Z",
+    created_at: "2026-12-07T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
+  },
+  {
+    id: "default-blog-06",
+    slug: "whatsapp-business-website-integration-for-leads",
+    title: "How Direct WhatsApp Integration Doubles Website Lead Conversions in India",
+    excerpt:
+      "Why Indian customers prefer instant WhatsApp conversations over slow email forms — and how combining dashboard logging with pre-filled WhatsApp messages wins more clients.",
+    content:
+      "In India, buyers rarely wait 24 hours for an email reply. When a prospect visits your website from Google Search or an ad, they want immediate clarity on pricing, timeline, and next steps. Direct WhatsApp integration bridges that gap instantly.\n\n## Why Email-Only Contact Forms Lose Leads\nStandard contact forms feel like a black hole — visitors submit their details and have no idea if anyone read them. By the time a team replies the next day, the customer has already contacted two competitors.\n\n## The Dual-Delivery Pattern (Dashboard + WhatsApp)\nAt Lush Software Development, we engineer a dual-delivery enquiry flow that gives you both reliability and speed:\n\n- Every enquiry is validated and saved securely to your studio admin dashboard first\n- Immediately after saving, a pre-filled WhatsApp message opens with the client's name, selected service, plan, and project details\n- Even if a browser blocks popups, a clear fallback button lets the visitor open the pre-filled WhatsApp chat in one tap\n- For paid bookings via Razorpay, the WhatsApp summary automatically includes the verified payment ID and amount\n\n## Best Practices for High-Converting WhatsApp Buttons\n- Keep a subtle floating WhatsApp button accessible on both mobile and desktop\n- Pre-fill context (service or plan name) so you never have to ask 'Hi, what are you looking for?'\n- Track every submission in your database so zero leads slip through\n\n## Frequently Asked Questions\n- Is WhatsApp integration included in Lush starter plans? Yes — even our ₹5,999 Starter Static Website includes direct WhatsApp integration.\n- Can we combine Razorpay Pay Now with WhatsApp? Yes — verified payments automatically generate a confirmation WhatsApp summary.\n\nWant this dual WhatsApp + dashboard flow on your website? Message or call +91 79999 99477 or email info@lushsoftwaredevelopment.com.",
+    category: "Conversion & UX",
+    read_time: "5 min read",
+    meta_title: "WhatsApp Business Website Integration for More Leads | Lush Delhi",
+    meta_description:
+      "Double website lead conversions in India with dual WhatsApp + admin dashboard enquiry integration and Razorpay checkout. Lush New Delhi.",
+    keywords: [
+      "WhatsApp Integration for Business Website",
+      "Lead Generation Website Design India",
+      "Website with WhatsApp Enquiry Form",
+      "Lush Software Development New Delhi",
+    ],
+    is_published: true,
+    published_at: "2026-12-08T09:00:00.000Z",
+    created_at: "2026-12-08T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
+  },
 ];
 
 function normalizeBlog(row: Record<string, unknown>): BlogPostItem {
