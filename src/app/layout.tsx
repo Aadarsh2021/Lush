@@ -138,7 +138,7 @@ const jsonLd = {
       "@id": `${SITE_URL}/#organization`,
       name: "Lush Software Development",
       url: SITE_URL,
-      logo: `${SITE_URL}/images/lush-logo.svg`,
+      logo: `${SITE_URL}/images/lush-logo.png`,
       image: `${SITE_URL}/images/architecture.webp`,
       description:
         "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",

@@ -23,13 +23,13 @@ export function BrandMark({
       className={cn("group inline-flex min-h-11 items-center py-1 select-none", className)}
     >
       <img
-        src="/images/lush-logo.svg"
+        src="/images/lush-logo.png"
         alt="Lush Software Development"
-        width={1120}
-        height={260}
+        width={1024}
+        height={142}
         loading="eager"
         decoding="async"
-        className="block h-[36px] w-auto object-contain transition-opacity duration-300 group-hover:opacity-85 min-[375px]:h-[40px] sm:h-[44px] lg:h-[48px]"
+        className="block h-[28px] w-auto object-contain transition-opacity duration-300 group-hover:opacity-85 min-[375px]:h-[32px] sm:h-[36px] lg:h-[38px]"
       />
     </a>
   );

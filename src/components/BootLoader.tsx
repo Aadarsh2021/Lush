@@ -113,13 +113,15 @@ export function BootLoader() {
 
         {/* Brand logo with subtle scale & reveal */}
         <div
-          className={`relative mb-7 w-[220px] sm:w-[270px] transition-all duration-1000 ease-out ${
+          className={`relative mb-7 w-[260px] sm:w-[340px] transition-all duration-1000 ease-out ${
             progress > 3 ? "scale-100 opacity-100" : "scale-95 opacity-0"
           }`}
         >
           <img
-            src="/images/lush-logo.svg"
+            src="/images/lush-logo.png"
             alt=""
+            width={1024}
+            height={142}
             className="h-auto w-full object-contain drop-shadow-[0_0_28px_rgba(216,184,117,0.22)]"
           />
         </div>
