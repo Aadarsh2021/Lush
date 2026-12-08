@@ -293,42 +293,45 @@ export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
   {
     id: "default-blog-01",
     slug: "website-development-cost-in-delhi-india",
-    title: "Website Development Cost in Delhi & India (2026 Complete Guide)",
+    title: "Website Development Cost in Delhi & India (2026 Complete Pricing Guide)",
     excerpt:
-      "A transparent breakdown of static websites, business sites, e-commerce stores, and custom web platforms — what affects pricing and how to choose the right scope.",
+      "A complete 2026 breakdown of website development cost in New Delhi & India — static websites (₹5,999), business sites (₹9,999), e-commerce stores (₹21,999), and custom web apps.",
     content:
-      "Choosing the right website package in New Delhi starts with matching your business goals to the right technical foundation.\n\n## 1. Starter & Business Websites\nIf you need a fast online presence to capture leads on WhatsApp and Google, a clean 2 to 5 page responsive website is ideal. At Lush Software Development, starter static websites begin at ₹5,999 and multi-page business websites at ₹9,999 with 24–48 hour delivery.\n\n## 2. E-Commerce Stores\nSelling online in India requires smooth mobile browsing, UPI/card checkout via Razorpay, shipping integration, and an easy-to-manage catalogue. Full e-commerce builds typically start around ₹21,999.\n\n## 3. Custom Web Platforms & Apps\nWhen your business needs role-based dashboards, booking engines, or custom workflows, tailored engineering ensures security, speed, and scalability without bloated templates.\n\n- Always verify mobile performance and Core Web Vitals\n- Ensure clean on-page SEO (canonical URLs, sitemap, schema markup)\n- Confirm direct WhatsApp and enquiry tracking from day one",
+      "If you are searching for the real website development cost in Delhi or anywhere in India in 2026, pricing can feel confusing — quotes range anywhere from ₹3,000 templates to ₹2,50,000 agency builds. At Lush Software Development in Greater Kailash-1, New Delhi, we believe founders and business owners deserve transparent pricing before a single line of code is written.\n\n## 1. Starter Static Website (Starting ₹5,999 · 24–48 Hours)\nBest for local businesses, clinics, consultants, and startups that need a fast, credible online presence quickly. Includes 2 custom pages (Home and About/Contact), mobile-responsive layout, direct WhatsApp & call integration, basic on-page SEO meta tags, and 1 round of design revision.\n\n## 2. Business & Corporate Website (Starting ₹9,999 · 48 Hours)\nDesigned for growing companies that want to rank on Google and convert ad traffic into enquiries. Includes up to 5 custom-designed pages, mobile-first performance optimization, direct WhatsApp and enquiry form integration, on-page SEO structure, and 2 rounds of revisions.\n\n## 3. E-Commerce Website Development (Starting ₹21,999 · 4–6 Days)\nBuilt for D2C brands and retail stores selling online across India. Includes up to 15 pages and product catalogue setup, Razorpay payment gateway (UPI, Cards, NetBanking), shipping integration, mobile-optimized cart and fast checkout, and 3 rounds of revisions.\n\n## 4. Custom Web Solutions & Business Platforms\nWhen off-the-shelf websites are not enough — such as booking engines, internal CRM dashboards, client portals, or SaaS tools — custom Next.js and database engineering gives you full control over speed, security, and scalability.\n\n## What Actually Affects Website Cost in Delhi NCR?\n- Number of custom page layouts and interactive sections\n- Payment gateway (Razorpay/UPI), admin dashboard, or real-time database needs\n- Technical SEO setup (canonical URLs, sitemap.xml, schema markup, Core Web Vitals)\n- Domain and hosting (keep in mind: domain registration is always billed separately so you retain 100% ownership)\n\n## How to Choose the Right Website Designing Company in Delhi\n- Check live mobile speed and real production sites — not just screenshots\n- Confirm whether SEO tags, robots.txt, and sitemap.xml are included by default\n- Ensure your enquiries go directly to your dashboard and WhatsApp without middlemen\n\n## Frequently Asked Questions\n- How fast can my website go live? Starter and business websites launch in 24–48 hours; e-commerce stores take 4–6 days.\n- Is a domain included in the package? No, domains are purchased in your own name so you keep full ownership.\n- Can I upgrade later? Yes — every Lush build is modular so you can add e-commerce, blogs, or an admin panel anytime.\n\nReady to get an exact quote? Call or WhatsApp Lush Software Development at +91 79999 99477 or email info@lushsoftwaredevelopment.com.",
     category: "Web Development",
-    read_time: "4 min read",
+    read_time: "6 min read",
     meta_title: "Website Development Cost in Delhi & India (2026 Guide) | Lush",
     meta_description:
-      "Transparent website development pricing in New Delhi — static websites, business sites, e-commerce stores & custom web apps.",
+      "Compare website development cost in Delhi & India (2026): static websites from ₹5,999, business sites ₹9,999, e-commerce ₹21,999 & custom web apps.",
     keywords: [
       "Website Development Cost in Delhi",
       "Website Designing Company in Delhi",
+      "Website Development Company in New Delhi",
       "Business Website Pricing India",
       "Custom Web Development Delhi",
+      "Lush Software Development",
     ],
     is_published: true,
     published_at: "2026-12-01T09:00:00.000Z",
     created_at: "2026-12-01T09:00:00.000Z",
-    updated_at: "2026-12-01T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
   },
   {
     id: "default-blog-02",
     slug: "ecommerce-website-with-razorpay-upi-india",
     title: "Building a High-Converting E-Commerce Store in India with UPI & Razorpay",
     excerpt:
-      "Why checkout speed, mobile-first product discovery, and native UPI integration decide whether Indian shoppers complete their order.",
+      "Learn how Indian D2C brands and retailers increase checkout conversions with mobile-first UX, native UPI & Razorpay payments, server-side security, and technical SEO.",
     content:
-      "More than 75% of Indian e-commerce traffic arrives on mobile devices, where every extra second or confusing form step costs conversions.\n\n## Frictionless Product Discovery\nClean category navigation, instant search, and high-contrast product cards help visitors find what they want in two taps.\n\n## Native UPI & Razorpay Checkout\nIntegrating Razorpay with UPI intent, cards, and netbanking builds immediate buyer trust. Server-side order creation and signature verification also protect your business from tampered amounts.\n\n## Post-Purchase & WhatsApp Follow-Up\n- Automated order confirmation and WhatsApp updates\n- Clean admin dashboard to track payments and inventory\n- SEO-friendly product URLs for organic Google Shopping traffic",
+      "More than 75% of e-commerce traffic in India comes from smartphones. Yet most online stores lose ready-to-buy shoppers because of slow pages, cluttered product grids, or clunky checkout flows. Building a high-converting e-commerce website in India requires engineering specifically for Indian buyers and mobile networks.\n\n## 1. Mobile-First Product Discovery\nShoppers decide in the first 3 seconds whether they trust your store. Clean typography, crisp product photography, clear INR pricing, and effortless category navigation keep visitors browsing instead of bouncing back to marketplaces.\n\n## 2. Native UPI & Razorpay Checkout Integration\nIn India, UPI accounts for the majority of digital transactions. Integrating Razorpay with instant UPI intent (Google Pay, PhonePe, Paytm), credit/debit cards, and netbanking removes checkout friction.\n\n- Server-side order creation so product prices are always verified from your database\n- Cryptographic HMAC-SHA256 signature verification before confirming any paid order\n- Instant order confirmation and WhatsApp notification so buyers feel confident immediately\n\n## 3. Technical SEO for Organic Product Traffic\nPaid ads get expensive quickly if your store does not rank organically. Every e-commerce website built by Lush Software Development includes clean URLs, fast Core Web Vitals, structured metadata, and an auto-updating XML sitemap so Google indexes your pages cleanly.\n\n## 4. Admin Control & Inventory Visibility\nA great storefront needs an equally clear backend. Managing products, pricing plans, enquiries, and payment statuses from one real-time admin dashboard saves hours every week.\n\n## Frequently Asked Questions\n- How much does an e-commerce website cost in Delhi? Packages at Lush Software Development start at ₹21,999 with Razorpay payment gateway and shipping setup.\n- How long does launch take? Most stores launch in 4 to 6 days.\n- Do you support UPI, Cards, and NetBanking? Yes, full Razorpay checkout is included.\n\nPlanning to launch or upgrade your online store? Reach out to Lush Software Development in Greater Kailash-1, New Delhi at +91 79999 99477 or info@lushsoftwaredevelopment.com.",
     category: "E-Commerce",
-    read_time: "4 min read",
+    read_time: "5 min read",
     meta_title: "E-Commerce Website Development with Razorpay & UPI | Lush Delhi",
     meta_description:
-      "How to build a fast, high-converting online store in India with UPI, Razorpay, mobile-first UX, and SEO.",
+      "Build a high-converting e-commerce website in India with native UPI, Razorpay checkout, mobile-first UX, and SEO. Starting ₹21,999 in New Delhi.",
     keywords: [
       "E-commerce Website Development",
+      "E-commerce Website Development Company in Delhi",
       "Online Store Development India",
       "Razorpay UPI Integration",
       "Ecommerce Developer New Delhi",
@@ -336,31 +339,32 @@ export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
     is_published: true,
     published_at: "2026-12-03T09:00:00.000Z",
     created_at: "2026-12-03T09:00:00.000Z",
-    updated_at: "2026-12-03T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
   },
   {
     id: "default-blog-03",
     slug: "mobile-app-vs-custom-web-app-for-business",
     title: "Mobile App vs. Custom Web Platform: What Should Your Business Build First?",
     excerpt:
-      "A practical framework for founders and teams in Delhi NCR deciding between Android/iOS apps and responsive custom web software.",
+      "A practical decision guide for startups and businesses in Delhi NCR & India comparing Android/iOS mobile apps vs. custom web platforms on cost, speed, and ROI.",
     content:
-      "Founders often ask whether to launch a native mobile app or a custom web platform first. The answer depends on how frequently users return and what workflows they perform.\n\n## When a Custom Web Platform Wins\n- Customers discover you via Google Search or ads\n- Your team needs internal admin dashboards, CRM, or booking management\n- You want zero app-store friction and instant updates\n\n## When a Mobile App Wins\n- Daily repeat usage, push notifications, or offline workflows\n- Delivery tracking, loyalty programmes, or on-device camera/GPS features\n\nAt Lush Software Development in Greater Kailash-1, New Delhi, we architect both web platforms and cross-platform Android/iOS apps on shared, reliable APIs so you can scale smoothly.",
+      "One of the most common questions founders ask Lush Software Development in New Delhi is whether to invest first in an Android/iOS mobile app or a custom web platform. Building the wrong one first wastes months of budget — here is a clear framework to decide.\n\n## When a Custom Web Platform Should Come First\nA modern web application (built with Next.js and cloud databases like Supabase) works on every phone, tablet, and desktop browser with zero app-store downloads.\n\n- Customers find you through Google Search, Google Maps, or Google Ads\n- You need custom admin dashboards, booking systems, CRM workflows, or client portals\n- You want faster launch timelines (days/weeks instead of months) and lower initial cost\n- You want instant updates without waiting for Play Store or App Store approvals\n\n## When a Mobile App (Android & iOS) Wins\nA dedicated mobile app becomes essential once you have repeat daily users or device-level workflows.\n\n- Push notifications for order updates, reminders, or retention\n- Live GPS tracking, camera scanning, or offline field operations\n- Loyalty programmes, marketplaces, or high-frequency consumer habits\n\n## The Smartest Strategy: Shared Backend Architecture\nYou do not have to choose blindly. At Lush Software Development (Greater Kailash-1, New Delhi), we design clean REST APIs and scalable databases so your custom web platform can launch first, and your Android/iOS app can plug into the exact same backend when you are ready to scale.\n\n## Frequently Asked Questions\n- Which is cheaper to launch first? A custom web platform is almost always faster and more cost-effective for v1 validation.\n- Can a web app work well on mobile phones? Yes — mobile-first web apps feel instantaneous and convert directly to WhatsApp or UPI checkout.\n- Do you build both web platforms and mobile apps? Yes, we engineer custom web solutions as well as Android, iOS, and cross-platform mobile apps.\n\nWant help choosing the right roadmap? Talk to our studio at +91 79999 99477 or info@lushsoftwaredevelopment.com.",
     category: "Mobile & Strategy",
-    read_time: "5 min read",
+    read_time: "6 min read",
     meta_title: "Mobile App vs Custom Web App for Business | Lush Software Development",
     meta_description:
-      "Should you build a mobile app or a custom web platform first? Practical advice from Lush Software Development, New Delhi.",
+      "Should your business build a mobile app or a custom web platform first? Compare cost, SEO, and ROI with Lush Software Development, New Delhi.",
     keywords: [
       "Mobile App Development Company Delhi",
       "Custom Web Solutions India",
       "Android iOS App Development",
+      "Custom Software Development New Delhi",
       "Software Company Greater Kailash",
     ],
     is_published: true,
     published_at: "2026-12-05T09:00:00.000Z",
     created_at: "2026-12-05T09:00:00.000Z",
-    updated_at: "2026-12-05T09:00:00.000Z",
+    updated_at: "2026-12-08T09:00:00.000Z",
   },
 ];
 
