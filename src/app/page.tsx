@@ -6,15 +6,14 @@ import { GlobalInteractions } from "@/components/interactions/GlobalInteractions
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Hero } from "@/components/sections/Hero";
 import { LiveCatalogSections } from "@/components/LiveCatalogSections";
-import { getActivePlans, getActiveServices, getPublishedBlogs } from "@/lib/catalog";
+import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [services, plans, blogs] = await Promise.all([
+  const [services, plans] = await Promise.all([
     getActiveServices(),
     getActivePlans(),
-    getPublishedBlogs(),
   ]);
 
   return (
@@ -29,7 +28,7 @@ export default async function HomePage() {
       <Header />
       <main id="main-content">
         <Hero />
-        <LiveCatalogSections initialServices={services} initialPlans={plans} initialBlogs={blogs} />
+        <LiveCatalogSections initialServices={services} initialPlans={plans} />
       </main>
       <Footer />
       <FloatingActions />

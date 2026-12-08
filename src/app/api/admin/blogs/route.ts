@@ -78,6 +78,7 @@ export async function POST(request: Request) {
       title,
       excerpt,
       content,
+      image_url: body.image_url ? String(body.image_url).trim() : null,
       category: String(body.category ?? "Web Development").trim() || "Web Development",
       read_time: String(body.read_time ?? "4 min read").trim() || "4 min read",
       meta_title: body.meta_title ? String(body.meta_title).trim() : null,
@@ -113,6 +114,9 @@ export async function PATCH(request: Request) {
   if (body.slug !== undefined) updates.slug = slugify(String(body.slug));
   if (body.excerpt !== undefined) updates.excerpt = String(body.excerpt).trim();
   if (body.content !== undefined) updates.content = String(body.content).trim();
+  if (body.image_url !== undefined) {
+    updates.image_url = body.image_url ? String(body.image_url).trim() : null;
+  }
   if (body.category !== undefined) updates.category = String(body.category).trim();
   if (body.read_time !== undefined) updates.read_time = String(body.read_time).trim();
   if (body.meta_title !== undefined) {

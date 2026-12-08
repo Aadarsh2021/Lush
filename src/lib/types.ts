@@ -72,6 +72,7 @@ export type BlogPostItem = {
   title: string;
   excerpt: string;
   content: string;
+  image_url: string | null;
   category: string;
   read_time: string;
   meta_title: string | null;

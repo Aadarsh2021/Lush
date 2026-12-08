@@ -25,6 +25,7 @@ export async function generateMetadata({
 
   const title = post.meta_title || post.title;
   const description = post.meta_description || post.excerpt;
+  const ogImage = post.image_url || "/images/architecture.webp";
 
   return {
     title,
@@ -41,7 +42,7 @@ export async function generateMetadata({
       authors: ["Lush Software Development"],
       images: [
         {
-          url: "/images/architecture.webp",
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: post.title,
@@ -52,7 +53,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: ["/images/architecture.webp"],
+      images: [ogImage],
     },
   };
 }
@@ -138,6 +139,8 @@ export default async function BlogArticlePage({
 
   const siteUrl = getSiteUrl();
   const articleUrl = `${siteUrl}/blog/${post.slug}`;
+  const rawImage = post.image_url || "/images/architecture.webp";
+  const imageUrl = rawImage.startsWith("http") ? rawImage : `${siteUrl}${rawImage}`;
 
   const articleJsonLd = {
     "@context": "https://schema.org",
@@ -164,7 +167,7 @@ export default async function BlogArticlePage({
         url: `${siteUrl}/images/lush-logo.png`,
       },
     },
-    image: `${siteUrl}/images/architecture.webp`,
+    image: imageUrl,
   };
 
   return (
@@ -179,6 +182,16 @@ export default async function BlogArticlePage({
       />
 
       <article className="space-y-7">
+        {post.image_url ? (
+          <div className="overflow-hidden rounded-[4px] border border-line bg-[#0C0E12]">
+            <img
+              src={post.image_url}
+              alt={post.title}
+              className="max-h-[380px] w-full object-cover"
+            />
+          </div>
+        ) : null}
+
         <p className="rounded-[4px] border border-line bg-[#0C0E12] p-5 text-[15.5px] leading-[1.8] font-light text-soft">
           {post.excerpt}
         </p>

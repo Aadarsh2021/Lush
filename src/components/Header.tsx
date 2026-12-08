@@ -15,7 +15,7 @@ const NAV = [
   { label: "Services", href: "#services", id: "services" },
   { label: "Our Work", href: "#work", id: "work" },
   { label: "About", href: "#approach", id: "approach" },
-  { label: "Blog", href: "#blog", id: "blog" },
+  { label: "Blog", href: "/blog", id: "blog" },
   { label: "Contact", href: "#contact", id: "contact" },
 ];
 
@@ -309,8 +309,12 @@ export function Header() {
                 href={item.href}
                 tabIndex={open ? 0 : -1}
                 onClick={(event) => {
-                  event.preventDefault();
-                  goTo(item.href);
+                  if (item.href.startsWith("#")) {
+                    event.preventDefault();
+                    goTo(item.href);
+                  } else {
+                    setOpen(false);
+                  }
                 }}
                 className="group flex items-baseline justify-between gap-4 overflow-hidden py-[clamp(0.5rem,2dvh,1.15rem)]"
               >

@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { label: "Services", href: "/#services" },
   { label: "Our Work", href: "/#work" },
   { label: "About", href: "/#approach" },
+  { label: "Blog", href: "/blog" },
 ];
 
 const LEGAL_LINKS = [

@@ -170,6 +170,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [newBlog, setNewBlog] = useState({
     title: "",
     slug: "",
+    image_url: "",
     category: "Web Development",
     read_time: "4 min read",
     excerpt: "",
@@ -551,6 +552,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       setNewBlog({
         title: "",
         slug: "",
+        image_url: "",
         category: "Web Development",
         read_time: "4 min read",
         excerpt: "",
@@ -1953,6 +1955,19 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                     className="field"
                   />
                 </div>
+                <input
+                  placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
+                  value={newBlog.image_url}
+                  onChange={(e) => setNewBlog((b) => ({ ...b, image_url: e.target.value }))}
+                  className="field w-full"
+                />
+                {newBlog.image_url.trim() ? (
+                  <img
+                    src={newBlog.image_url.trim()}
+                    alt="Cover preview"
+                    className="h-32 w-full rounded-[3px] border border-line object-cover sm:w-64"
+                  />
+                ) : null}
                 <textarea
                   rows={2}
                   required
@@ -2129,6 +2144,27 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                             className="field"
                           />
                         </div>
+                        <input
+                          value={blog.image_url ?? ""}
+                          onChange={(e) =>
+                            setBlogs((prev) =>
+                              prev.map((b) =>
+                                b.id === blog.id
+                                  ? { ...b, image_url: e.target.value || null }
+                                  : b,
+                              ),
+                            )
+                          }
+                          placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
+                          className="field w-full"
+                        />
+                        {blog.image_url ? (
+                          <img
+                            src={blog.image_url}
+                            alt={blog.title}
+                            className="h-32 w-full rounded-[3px] border border-line object-cover sm:w-64"
+                          />
+                        ) : null}
                         <textarea
                           rows={2}
                           value={blog.excerpt}
