@@ -309,7 +309,7 @@ export function Header() {
                   event.preventDefault();
                   goTo(item.href);
                 }}
-                className="group flex items-baseline justify-between gap-4 overflow-hidden border-b border-line/80 py-[clamp(0.5rem,2dvh,1.15rem)]"
+                className="group flex items-baseline justify-between gap-4 overflow-hidden py-[clamp(0.5rem,2dvh,1.15rem)]"
               >
                 <span className="flex items-baseline gap-3">
                   <span className="text-[12px] font-medium tracking-[0.18em] text-gold/70 tabular-nums">
