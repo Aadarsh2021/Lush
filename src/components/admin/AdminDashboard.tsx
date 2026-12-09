@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -113,6 +114,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [tab, setTab] = useState<Tab>("enquiries");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [uploadingBlogTarget, setUploadingBlogTarget] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -604,6 +606,36 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       setError(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const uploadBlogImage = async (file: File, targetId: string) => {
+    setUploadingBlogTarget(targetId);
+    setError("");
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body,
+      });
+      const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || "Image upload failed");
+      }
+
+      if (targetId === "new") {
+        setNewBlog((b) => ({ ...b, image_url: data.url! }));
+      } else {
+        setBlogs((prev) =>
+          prev.map((b) => (b.id === targetId ? { ...b, image_url: data.url! } : b)),
+        );
+      }
+      notify("Cover image uploaded.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed");
+    } finally {
+      setUploadingBlogTarget(null);
     }
   };
 
@@ -1955,12 +1987,33 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                     className="field"
                   />
                 </div>
-                <input
-                  placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
-                  value={newBlog.image_url}
-                  onChange={(e) => setNewBlog((b) => ({ ...b, image_url: e.target.value }))}
-                  className="field w-full"
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
+                    value={newBlog.image_url}
+                    onChange={(e) => setNewBlog((b) => ({ ...b, image_url: e.target.value }))}
+                    className="field flex-1"
+                  />
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gold/45 px-4 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]">
+                    {uploadingBlogTarget === "new" ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="size-3.5" />
+                    )}
+                    {uploadingBlogTarget === "new" ? "Uploading..." : "Upload Image"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml"
+                      className="hidden"
+                      disabled={uploadingBlogTarget === "new"}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) uploadBlogImage(f, "new");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
                 {newBlog.image_url.trim() ? (
                   <img
                     src={newBlog.image_url.trim()}
@@ -2144,20 +2197,41 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                             className="field"
                           />
                         </div>
-                        <input
-                          value={blog.image_url ?? ""}
-                          onChange={(e) =>
-                            setBlogs((prev) =>
-                              prev.map((b) =>
-                                b.id === blog.id
-                                  ? { ...b, image_url: e.target.value || null }
-                                  : b,
-                              ),
-                            )
-                          }
-                          placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
-                          className="field w-full"
-                        />
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <input
+                            value={blog.image_url ?? ""}
+                            onChange={(e) =>
+                              setBlogs((prev) =>
+                                prev.map((b) =>
+                                  b.id === blog.id
+                                    ? { ...b, image_url: e.target.value || null }
+                                    : b,
+                                ),
+                              )
+                            }
+                            placeholder="Cover Image URL (e.g. /images/architecture.webp or https://...)"
+                            className="field flex-1"
+                          />
+                          <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-gold/45 px-4 py-2 text-xs font-medium text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]">
+                            {uploadingBlogTarget === blog.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="size-3.5" />
+                            )}
+                            {uploadingBlogTarget === blog.id ? "Uploading..." : "Upload Image"}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/avif,image/svg+xml"
+                              className="hidden"
+                              disabled={uploadingBlogTarget === blog.id}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) uploadBlogImage(f, blog.id);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
                         {blog.image_url ? (
                           <img
                             src={blog.image_url}
