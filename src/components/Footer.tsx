@@ -94,7 +94,7 @@ export function Footer() {
           </div>
 
           <nav aria-label="Footer navigation" className="lg:col-span-2 lg:pl-4" data-reveal>
-            <h3 className="text-[10px] font-medium tracking-[0.22em] text-dim uppercase sm:text-[9.5px]">Navigate</h3>
+            <h3 className="text-[12px] font-semibold tracking-[0.18em] text-soft/85 uppercase sm:text-[12.5px]">Navigate</h3>
             <ul className="mt-4 flex flex-col gap-2.5">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
@@ -110,7 +110,7 @@ export function Footer() {
           </nav>
 
           <nav aria-label="Services" className="lg:col-span-2" data-reveal>
-            <h3 className="text-[10px] font-medium tracking-[0.22em] text-dim uppercase sm:text-[9.5px]">Services</h3>
+            <h3 className="text-[12px] font-semibold tracking-[0.18em] text-soft/85 uppercase sm:text-[12.5px]">Services</h3>
             <ul className="mt-4 flex flex-col gap-2.5">
               {SERVICE_LINKS.map((link) => (
                 <li key={link.value}>
@@ -127,7 +127,7 @@ export function Footer() {
           </nav>
 
           <nav aria-label="Legal and contact" className="lg:col-span-2" data-reveal>
-            <h3 className="text-[10px] font-medium tracking-[0.22em] text-dim uppercase sm:text-[9.5px]">Legal</h3>
+            <h3 className="text-[12px] font-semibold tracking-[0.18em] text-soft/85 uppercase sm:text-[12.5px]">Legal</h3>
             <ul className="mt-4 flex flex-col gap-2.5">
               {LEGAL_LINKS.map((link) => (
                 <li key={link.href}>
@@ -143,7 +143,7 @@ export function Footer() {
           </nav>
 
           <div className="lg:col-span-3 lg:pl-4" data-reveal>
-            <h3 className="text-[10px] font-medium tracking-[0.22em] text-dim uppercase sm:text-[9.5px]">Studio</h3>
+            <h3 className="text-[12px] font-semibold tracking-[0.18em] text-soft/85 uppercase sm:text-[12.5px]">Studio</h3>
             <address className="mt-4 flex flex-col gap-2.5 text-[14.5px] leading-[1.75] font-light text-muted not-italic sm:text-[14px]">
               <a
                 href={CONTACT.mapsHref}
