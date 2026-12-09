@@ -232,7 +232,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       if (document.visibilityState !== "visible") return;
       if (editingServiceId || editingPlanId || editingBlogId) return;
       loadAll(true);
-    }, 8000);
+    }, 30000);
     return () => window.clearInterval(timer);
   }, [autoRefresh, editingServiceId, editingPlanId, editingBlogId, loadAll]);
 

@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getPublishedBlogs } from "@/lib/catalog";
+import { getPublishedBlogSlugs } from "@/lib/catalog";
 import { getSiteUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const lastModified = new Date();
-  const posts = await getPublishedBlogs();
+  const posts = await getPublishedBlogSlugs();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

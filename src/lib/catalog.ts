@@ -235,7 +235,7 @@ export async function getActiveServices(): Promise<ServiceItem[]> {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
       .from("services")
-      .select("*")
+      .select("id, number, title, description, icon_key, form_value, discipline, sort_order, is_active")
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
 
@@ -256,7 +256,7 @@ export async function getActivePlans(): Promise<PricingPlanItem[]> {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
       .from("pricing_plans")
-      .select("*")
+      .select("id, number, name, price_amount, price_display, price_note, features, cta, form_value, featured, tag, allow_pay, allow_without_pay, sort_order, is_active")
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
 
@@ -483,7 +483,7 @@ export async function getPublishedBlogs(): Promise<BlogPostItem[]> {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("*")
+      .select("id, slug, title, excerpt, content, image_url, category, read_time, meta_title, meta_description, keywords, is_published, published_at, created_at, updated_at")
       .eq("is_published", true)
       .order("published_at", { ascending: false });
 
@@ -521,6 +521,47 @@ export async function getBlogBySlug(slug: string): Promise<BlogPostItem | null> 
     return normalizeBlog(data as Record<string, unknown>);
   } catch {
     return DEFAULT_BLOG_POSTS.find((post) => post.slug === cleanSlug) ?? null;
+  }
+}
+
+export async function getPublishedBlogSlugs(): Promise<
+  Array<{ slug: string; updated_at: string; published_at: string }>
+> {
+  if (!hasSupabasePublicEnv()) {
+    return DEFAULT_BLOG_POSTS.map((p) => ({
+      slug: p.slug,
+      updated_at: p.updated_at,
+      published_at: p.published_at,
+    }));
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select("slug, updated_at, published_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false });
+
+    if (error || !data || data.length === 0) {
+      return DEFAULT_BLOG_POSTS.map((p) => ({
+        slug: p.slug,
+        updated_at: p.updated_at,
+        published_at: p.published_at,
+      }));
+    }
+
+    return data.map((row) => ({
+      slug: String(row.slug),
+      updated_at: String(row.updated_at ?? row.published_at ?? new Date().toISOString()),
+      published_at: String(row.published_at ?? new Date().toISOString()),
+    }));
+  } catch {
+    return DEFAULT_BLOG_POSTS.map((p) => ({
+      slug: p.slug,
+      updated_at: p.updated_at,
+      published_at: p.published_at,
+    }));
   }
 }
 

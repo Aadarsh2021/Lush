@@ -6,7 +6,7 @@ import { SubpageShell } from "@/components/SubpageShell";
 import { getBlogBySlug } from "@/lib/catalog";
 import { getSiteUrl } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

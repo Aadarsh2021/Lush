@@ -55,13 +55,7 @@ export function LiveCatalogSections({
       )
       .subscribe();
 
-    const onFocus = () => {
-      refreshCatalog();
-    };
-    window.addEventListener("focus", onFocus);
-
     return () => {
-      window.removeEventListener("focus", onFocus);
       supabase.removeChannel(channel);
     };
   }, [refreshCatalog]);

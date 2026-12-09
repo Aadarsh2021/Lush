@@ -9,6 +9,9 @@ const securityHeaders = [
 ];
 
 const noIndexHeaders = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const imageCacheHeaders = [
+  { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -21,6 +24,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/images/:path*",
+        headers: imageCacheHeaders,
       },
       {
         source: "/admin/:path*",

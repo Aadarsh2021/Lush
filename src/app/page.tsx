@@ -8,7 +8,7 @@ import { Hero } from "@/components/sections/Hero";
 import { LiveCatalogSections } from "@/components/LiveCatalogSections";
 import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function HomePage() {
   const [services, plans] = await Promise.all([

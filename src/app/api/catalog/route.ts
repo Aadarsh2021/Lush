@@ -1,20 +1,19 @@
 import { NextResponse } from "next/server";
-import { getActivePlans, getActiveServices, getPublishedBlogs } from "@/lib/catalog";
+import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function GET() {
-  const [services, plans, blogs] = await Promise.all([
+  const [services, plans] = await Promise.all([
     getActiveServices(),
     getActivePlans(),
-    getPublishedBlogs(),
   ]);
 
   return NextResponse.json(
-    { services, plans, blogs },
+    { services, plans },
     {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
       },
     },
   );

@@ -6,7 +6,7 @@ import { Footer } from "@/components/Footer";
 import { BlogFeed } from "@/components/BlogFeed";
 import { getPublishedBlogs } from "@/lib/catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Blog & Digital Insights",
