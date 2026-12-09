@@ -822,8 +822,8 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                     setSidebarOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center rounded-[4px] py-3 text-sm font-medium transition-colors",
-                    sidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5",
+                    "flex w-full items-center rounded-[4px] py-2 text-sm font-medium transition-colors",
+                    sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
                     active
                       ? "bg-gold text-[#0A0B0D]"
                       : "text-soft hover:bg-[#14171C] hover:text-ink",
@@ -937,50 +937,50 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         ) : null}
 
         {/* KPI Summary Strip */}
-        <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-3.5">
+            <p className="text-xs font-medium tracking-[0.14em] text-dim uppercase">
               Enquiries
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
+            <p className="mt-1 font-display text-2xl font-light text-ink sm:text-3xl">
               {kpis.totalEnquiries}
             </p>
-            <p className="mt-1.5 text-sm text-gold">
+            <p className="mt-0.5 text-sm text-gold">
               {kpis.newEnquiries} new awaiting reply
             </p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-3.5">
+            <p className="text-xs font-medium tracking-[0.14em] text-dim uppercase">
               Paid Revenue
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-gold sm:text-4xl">
+            <p className="mt-1 font-display text-2xl font-light text-gold sm:text-3xl">
               ₹{kpis.totalRevenue.toLocaleString("en-IN")}
             </p>
-            <p className="mt-1.5 text-sm text-muted">
+            <p className="mt-0.5 text-sm text-muted">
               {kpis.paidCount} completed payment{kpis.paidCount === 1 ? "" : "s"}
             </p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-3.5">
+            <p className="text-xs font-medium tracking-[0.14em] text-dim uppercase">
               Live Services
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
+            <p className="mt-1 font-display text-2xl font-light text-ink sm:text-3xl">
               {kpis.activeServices}
-              <span className="text-xl text-dim"> / {kpis.totalServices}</span>
+              <span className="text-lg text-dim"> / {kpis.totalServices}</span>
             </p>
-            <p className="mt-1.5 text-sm text-muted">Dynamic on homepage</p>
+            <p className="mt-0.5 text-sm text-muted">Dynamic on homepage</p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
-            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-3.5">
+            <p className="text-xs font-medium tracking-[0.14em] text-dim uppercase">
               Active Plans
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
+            <p className="mt-1 font-display text-2xl font-light text-ink sm:text-3xl">
               {kpis.activePlans}
             </p>
-            <p className="mt-1.5 text-sm text-muted">{kpis.payPlans} with Pay Now enabled</p>
+            <p className="mt-0.5 text-sm text-muted">{kpis.payPlans} with Pay Now enabled</p>
           </div>
         </div>
 
@@ -1110,18 +1110,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           }
                         }}
                         className={cn(
-                          "cursor-pointer rounded-[6px] border border-line bg-[#101216] p-5 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
+                          "cursor-pointer rounded-[5px] border border-line bg-[#101216] p-3.5 sm:p-4 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
                           viewMode === "grid" && "flex h-full flex-col justify-between",
                         )}
                       >
                         <div>
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2.5">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-lg font-medium text-ink">{item.full_name}</h3>
-                                <span className="rounded-full border border-gold/30 bg-gold/10 px-3 py-0.5 text-xs font-medium tracking-[0.1em] text-gold uppercase">
-                                  {item.budget}
-                                </span>
                                 <span
                                   className={cn(
                                     "rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
@@ -1135,10 +1132,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                                   {item.status}
                                 </span>
                               </div>
-                              <p className="mt-1.5 text-sm text-muted">
-                                {item.email} · {item.phone}
+                              <p className="mt-1 text-sm text-muted">
+                                {item.email} · {item.phone} ·{" "}
+                                <span className="font-medium text-soft">{item.service}</span>
                               </p>
-                              <p className="mt-1 text-sm font-medium text-soft">{item.service}</p>
+                              <p className="mt-1 text-sm text-soft">
+                                Plan / Payment:{" "}
+                                <span className="font-medium text-gold">
+                                  {item.budget || "No plan selected"}
+                                </span>
+                              </p>
                             </div>
 
                             {viewMode === "list" ? (
@@ -1184,7 +1187,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
                           <p
                             className={cn(
-                              "mt-3.5 whitespace-pre-wrap rounded-[4px] border border-line/60 bg-[#0B0D10] p-3.5 text-[15px] leading-relaxed text-soft",
+                              "mt-2.5 whitespace-pre-wrap rounded-[4px] border border-line/60 bg-[#0B0D10] p-2.5 text-[15px] leading-snug text-soft",
                               viewMode === "grid" ? "line-clamp-3" : "line-clamp-2",
                             )}
                           >
@@ -1192,7 +1195,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           </p>
                         </div>
 
-                        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-3">
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-2">
                           <span className="text-xs text-dim">
                             Received: {new Date(item.created_at).toLocaleString("en-IN")}
                           </span>
@@ -1332,10 +1335,10 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         }
                       }}
                       className={cn(
-                        "cursor-pointer rounded-[6px] border border-line bg-[#101216] p-5 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
+                        "cursor-pointer rounded-[5px] border border-line bg-[#101216] p-3.5 sm:p-4 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
                         viewMode === "list"
-                          ? "flex flex-wrap items-center justify-between gap-4"
-                          : "flex h-full flex-col justify-between gap-4",
+                          ? "flex flex-wrap items-center justify-between gap-3"
+                          : "flex h-full flex-col justify-between gap-3",
                       )}
                     >
                       <div>
@@ -2628,6 +2631,47 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 <p className="mt-1.5 break-all font-mono text-sm text-muted">
                   {selectedEnquiry.id}
                 </p>
+              </div>
+              <div className="rounded-[5px] border border-gold/30 bg-[#0B0D10] p-4 sm:col-span-2">
+                <p className="text-xs tracking-[0.14em] text-gold uppercase">
+                  Plan &amp; Payment Selection
+                </p>
+                <p className="mt-1.5 text-base font-medium text-ink">
+                  {selectedEnquiry.budget || "No specific plan selected (Custom enquiry)"}
+                </p>
+                {(() => {
+                  const matchedPayment = payments.find(
+                    (p) =>
+                      (selectedEnquiry.budget &&
+                        p.reference_id &&
+                        selectedEnquiry.budget.includes(p.reference_id)) ||
+                      (p.client_email.toLowerCase() === selectedEnquiry.email.toLowerCase() &&
+                        p.client_phone === selectedEnquiry.phone),
+                  );
+                  if (!matchedPayment) return null;
+                  return (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5 text-sm">
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-xs font-medium uppercase",
+                          matchedPayment.status === "paid"
+                            ? "bg-[#121C17] text-[#9ECDB5]"
+                            : matchedPayment.status === "pending"
+                              ? "bg-gold/10 text-gold"
+                              : "bg-[#1B1211] text-[#E0A79F]",
+                        )}
+                      >
+                        {matchedPayment.status} · ₹
+                        {matchedPayment.amount_inr.toLocaleString("en-IN")}
+                      </span>
+                      {matchedPayment.reference_id ? (
+                        <span className="font-mono text-xs text-muted">
+                          Ref: {matchedPayment.reference_id}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
