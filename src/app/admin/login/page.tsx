@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="field"
-              placeholder="admin@lushsoftware.in"
+              placeholder="info@lushsoftwaredevelopment.com"
             />
           </div>
 
