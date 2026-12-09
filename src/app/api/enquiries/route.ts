@@ -1,12 +1,26 @@
 import { NextResponse } from "next/server";
 import { buildWhatsAppEnquiryUrl, formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGITS = /^\d{7,15}$/;
+const ENQUIRY_WINDOW_MS = 10 * 60 * 1000;
+const ENQUIRY_MAX_REQUESTS = 10;
 
 export async function POST(request: Request) {
   try {
+    const rate = checkRateLimit(
+      `enquiry:${getClientIp(request)}`,
+      ENQUIRY_MAX_REQUESTS,
+      ENQUIRY_WINDOW_MS,
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many enquiry submissions. Please try again in a few minutes." },
+        { status: 429 },
+      );
+    }
     const body = (await request.json()) as {
       name?: string;
       email?: string;
@@ -91,8 +105,9 @@ export async function POST(request: Request) {
       .single();
 
     if (error || !data) {
+      if (error) console.error("[enquiries] insert failed:", error.message);
       return NextResponse.json(
-        { error: error?.message || "Failed to save enquiry to dashboard." },
+        { error: "Failed to save enquiry to dashboard." },
         { status: 500 },
       );
     }
@@ -114,8 +129,9 @@ export async function POST(request: Request) {
       whatsappUrl,
     });
   } catch (err) {
+    console.error("[enquiries] unexpected error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unexpected server error." },
+      { error: "Unexpected server error." },
       { status: 500 },
     );
   }

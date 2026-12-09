@@ -1,13 +1,27 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGITS = /^\d{7,15}$/;
+const ORDER_WINDOW_MS = 10 * 60 * 1000;
+const ORDER_MAX_REQUESTS = 10;
 
 export async function POST(request: Request) {
   try {
+    const rate = checkRateLimit(
+      `razorpay-order:${getClientIp(request)}`,
+      ORDER_MAX_REQUESTS,
+      ORDER_WINDOW_MS,
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many payment attempts. Please try again in a few minutes." },
+        { status: 429 },
+      );
+    }
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
@@ -133,13 +147,9 @@ export async function POST(request: Request) {
       ]);
 
     if (paymentErr || !paymentRow || enquiryErr || !enquiryRow) {
+      console.error("[razorpay/order] DB insert failed:", paymentErr?.message || enquiryErr?.message);
       return NextResponse.json(
-        {
-          error:
-            paymentErr?.message ||
-            enquiryErr?.message ||
-            "Failed to record order in dashboard.",
-        },
+        { error: "Failed to record order in dashboard." },
         { status: 500 },
       );
     }

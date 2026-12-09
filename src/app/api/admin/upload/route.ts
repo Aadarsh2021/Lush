@@ -9,8 +9,37 @@ const ALLOWED_TYPES = new Set([
   "image/jpg",
   "image/webp",
   "image/avif",
-  "image/svg+xml",
 ]);
+
+function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
+  if (buf.length < 12) return false;
+  if (mime === "image/png") {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mime === "image/jpeg" || mime === "image/jpg") {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === "image/webp") {
+    return (
+      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buf.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  if (mime === "image/avif") {
+    const ftyp = buf.subarray(4, 12).toString("ascii");
+    return ftyp === "ftypavif" || ftyp === "ftypavis";
+  }
+  return false;
+}
 
 function sanitizeFilename(name: string): string {
   return name
@@ -33,7 +62,7 @@ export async function POST(request: Request) {
 
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: "Unsupported image format. Use PNG, JPG, WebP, AVIF, or SVG." },
+        { error: "Unsupported image format. Use PNG, JPG, WebP, or AVIF." },
         { status: 400 },
       );
     }
@@ -41,6 +70,14 @@ export async function POST(request: Request) {
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
         { error: "Image must be 5 MB or smaller." },
+        { status: 400 },
+      );
+    }
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!matchesImageMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { error: "Invalid or corrupted image file signature." },
         { status: 400 },
       );
     }
@@ -62,7 +99,6 @@ export async function POST(request: Request) {
 
     const safeName = sanitizeFilename(file.name || "cover.webp");
     const path = `covers/${Date.now()}-${safeName}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
 
     const { error: uploadErr } = await admin.storage.from(BUCKET).upload(path, buffer, {
       contentType: file.type,

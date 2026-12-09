@@ -4,24 +4,21 @@ import {
   createAdminSessionToken,
   verifyAdminCredentials,
 } from "@/lib/adminAuth";
+import {
+  clearRateLimit,
+  getClientIp,
+  isRateLimited,
+  recordFailedAttempt,
+} from "@/lib/rateLimit";
 
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 10;
-const failedAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 export async function POST(request: Request) {
   try {
-    const ip = getClientIp(request);
-    const now = Date.now();
-    const record = failedAttempts.get(ip);
+    const ip = `admin-login:${getClientIp(request)}`;
 
-    if (record && now < record.resetAt && record.count >= MAX_FAILED_ATTEMPTS) {
+    if (isRateLimited(ip, MAX_FAILED_ATTEMPTS)) {
       return NextResponse.json(
         { error: "Too many login attempts. Please try again in 15 minutes." },
         { status: 429 },
@@ -33,16 +30,14 @@ export async function POST(request: Request) {
     const password = String(body.password ?? "");
 
     if (!verifyAdminCredentials(email, password)) {
-      const current = record && now < record.resetAt ? record : { count: 0, resetAt: now + RATE_WINDOW_MS };
-      current.count += 1;
-      failedAttempts.set(ip, current);
+      recordFailedAttempt(ip, RATE_WINDOW_MS);
       return NextResponse.json(
         { error: "Invalid admin email or password." },
         { status: 401 },
       );
     }
 
-    failedAttempts.delete(ip);
+    clearRateLimit(ip);
 
     const token = createAdminSessionToken(email);
     const response = NextResponse.json({ ok: true, email });

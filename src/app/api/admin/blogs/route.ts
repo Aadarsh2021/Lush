@@ -25,6 +25,19 @@ function parseKeywords(raw: unknown): string[] {
   return [];
 }
 
+function sanitizeImageUrl(raw: unknown): string | null | "invalid" {
+  const val = String(raw ?? "").trim();
+  if (!val) return null;
+  if (val.startsWith("/") && !val.startsWith("//")) return val;
+  try {
+    const parsed = new URL(val);
+    if (parsed.protocol === "https:") return parsed.toString();
+  } catch {
+    return "invalid";
+  }
+  return "invalid";
+}
+
 function revalidateBlogRoutes(slug?: string) {
   revalidatePath("/");
   revalidatePath("/blog");
@@ -68,6 +81,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const imageUrl = sanitizeImageUrl(body.image_url);
+  if (imageUrl === "invalid") {
+    return NextResponse.json(
+      { error: "Cover image URL must start with https:// or /." },
+      { status: 400 },
+    );
+  }
+
   const now = new Date().toISOString();
   const isPublished = body.is_published !== false;
 
@@ -78,7 +99,7 @@ export async function POST(request: Request) {
       title,
       excerpt,
       content,
-      image_url: body.image_url ? String(body.image_url).trim() : null,
+      image_url: imageUrl,
       category: String(body.category ?? "Web Development").trim() || "Web Development",
       read_time: String(body.read_time ?? "4 min read").trim() || "4 min read",
       meta_title: body.meta_title ? String(body.meta_title).trim() : null,
@@ -115,7 +136,14 @@ export async function PATCH(request: Request) {
   if (body.excerpt !== undefined) updates.excerpt = String(body.excerpt).trim();
   if (body.content !== undefined) updates.content = String(body.content).trim();
   if (body.image_url !== undefined) {
-    updates.image_url = body.image_url ? String(body.image_url).trim() : null;
+    const imageUrl = sanitizeImageUrl(body.image_url);
+    if (imageUrl === "invalid") {
+      return NextResponse.json(
+        { error: "Cover image URL must start with https:// or /." },
+        { status: 400 },
+      );
+    }
+    updates.image_url = imageUrl;
   }
   if (body.category !== undefined) updates.category = String(body.category).trim();
   if (body.read_time !== undefined) updates.read_time = String(body.read_time).trim();

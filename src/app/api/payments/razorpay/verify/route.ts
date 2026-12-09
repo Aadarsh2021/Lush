@@ -43,9 +43,39 @@ export async function POST(request: Request) {
         .from("payments")
         .update({ status: "failed" })
         .eq("id", paymentRecordId)
-        .eq("reference_id", orderId);
+        .eq("reference_id", orderId)
+        .neq("status", "paid");
 
       return NextResponse.json({ error: "Invalid payment signature." }, { status: 400 });
+    }
+
+    // Idempotency check: if already verified & paid, return existing record safely
+    const { data: existingPayment } = await admin
+      .from("payments")
+      .select("*")
+      .eq("id", paymentRecordId)
+      .single();
+
+    if (existingPayment?.status === "paid" && existingPayment.reference_id === paymentId) {
+      const whatsappUrl = buildWhatsAppEnquiryUrl({
+        name: String(existingPayment.client_name),
+        email: String(existingPayment.client_email),
+        phone: String(existingPayment.client_phone),
+        service: String(existingPayment.project_title),
+        planName: String(existingPayment.project_title),
+        amountInr:
+          typeof existingPayment.amount_inr === "number" ? existingPayment.amount_inr : null,
+        paymentMode: "pay",
+        paymentStatus: "paid",
+        razorpayPaymentId: paymentId,
+        message: `Paid booking for ${existingPayment.project_title}`,
+      });
+      return NextResponse.json({
+        ok: true,
+        enquiryId,
+        paymentRecordId: existingPayment.id,
+        whatsappUrl,
+      });
     }
 
     const { data: updatedPayment, error } = await admin
@@ -61,8 +91,9 @@ export async function POST(request: Request) {
       .single();
 
     if (error || !updatedPayment) {
+      if (error) console.error("[razorpay/verify] update failed:", error.message);
       return NextResponse.json(
-        { error: error?.message || "Failed to update payment status." },
+        { error: "Failed to update payment status." },
         { status: 500 },
       );
     }
@@ -109,8 +140,9 @@ export async function POST(request: Request) {
       whatsappUrl,
     });
   } catch (err) {
+    console.error("[razorpay/verify] unexpected error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Payment verification failed." },
+      { error: "Payment verification failed." },
       { status: 500 },
     );
   }
