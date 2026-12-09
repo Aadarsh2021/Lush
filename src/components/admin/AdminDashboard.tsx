@@ -15,14 +15,18 @@ import {
   FileText,
   Inbox,
   Layers,
+  LayoutGrid,
+  List,
   Loader2,
   LogOut,
+  Mail,
   Menu,
   MessageCircle,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Phone,
   Plus,
   RefreshCw,
   Search,
@@ -61,7 +65,7 @@ function PaginationBar({
   const end = Math.min(totalItems, page * PAGE_SIZE);
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm text-muted">
       <span>
         Showing {start}–{end} of {totalItems}
       </span>
@@ -70,22 +74,22 @@ function PaginationBar({
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
-          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-full border border-line px-3.5 py-1.5 text-sm text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
         >
-          <ChevronLeft className="size-3.5" />
+          <ChevronLeft className="size-4" />
           Prev
         </button>
-        <span className="px-2 font-mono text-[11px] text-soft">
+        <span className="px-2 font-mono text-xs text-soft">
           {page} / {totalPages}
         </span>
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
-          className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-full border border-line px-3.5 py-1.5 text-sm text-soft hover:border-gold/50 hover:text-gold disabled:opacity-40"
         >
           Next
-          <ChevronRight className="size-3.5" />
+          <ChevronRight className="size-4" />
         </button>
       </div>
     </div>
@@ -137,6 +141,9 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [showNewBlog, setShowNewBlog] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryItem | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<PaymentItem | null>(null);
   const [enquiriesPage, setEnquiriesPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [servicesPage, setServicesPage] = useState(1);
@@ -269,6 +276,17 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     };
   }, [editingServiceId, editingPlanId, editingBlogId, loadAll]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedEnquiry(null);
+        setSelectedPayment(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const signOut = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/admin/login");
@@ -285,6 +303,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       });
       if (!res.ok) throw new Error("Failed to update status");
       setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
+      setSelectedEnquiry((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
       notify("Enquiry status updated.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed");
@@ -301,6 +320,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       });
       if (!res.ok) throw new Error("Failed to delete enquiry");
       setEnquiries((prev) => prev.filter((e) => e.id !== id));
+      setSelectedEnquiry((prev) => (prev && prev.id === id ? null : prev));
       notify("Enquiry deleted.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Delete failed");
@@ -759,7 +779,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
           >
             {!sidebarCollapsed ? (
               <div>
-                <p className="text-[10px] font-medium tracking-[0.2em] text-gold uppercase">
+                <p className="text-xs font-medium tracking-[0.2em] text-gold uppercase">
                   Lush Studio
                 </p>
                 <h1 className="font-display text-xl font-light text-ink">Admin Panel</h1>
@@ -802,8 +822,8 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                     setSidebarOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center rounded-[4px] py-2.5 text-xs font-medium transition-colors",
-                    sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+                    "flex w-full items-center rounded-[4px] py-3 text-sm font-medium transition-colors",
+                    sidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5",
                     active
                       ? "bg-gold text-[#0A0B0D]"
                       : "text-soft hover:bg-[#14171C] hover:text-ink",
@@ -816,7 +836,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                   {!sidebarCollapsed ? (
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 font-mono text-[10px]",
+                        "rounded-full px-2.5 py-0.5 font-mono text-xs",
                         active ? "bg-[#0A0B0D]/15 text-[#0A0B0D]" : "bg-[#15181D] text-dim",
                       )}
                     >
@@ -831,31 +851,31 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
         <div className="space-y-2 border-t border-line pt-4">
           {!sidebarCollapsed ? (
-            <p className="truncate px-1 text-[11px] text-dim">{userEmail}</p>
+            <p className="truncate px-1 text-xs text-dim">{userEmail}</p>
           ) : null}
           <Link
             href="/"
             target="_blank"
             title="View Live Site"
             className={cn(
-              "flex w-full items-center rounded-[4px] border border-line py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold",
-              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+              "flex w-full items-center rounded-[4px] border border-line py-2.5 text-sm text-soft transition-colors hover:border-gold/50 hover:text-gold",
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5",
             )}
           >
             {!sidebarCollapsed ? <span>View Live Site</span> : null}
-            <ExternalLink className="size-3.5 shrink-0" />
+            <ExternalLink className="size-4 shrink-0" />
           </Link>
           <button
             type="button"
             onClick={signOut}
             title="Sign out"
             className={cn(
-              "flex w-full items-center rounded-[4px] border border-line py-2 text-xs text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]",
-              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+              "flex w-full items-center rounded-[4px] border border-line py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]",
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-3.5",
             )}
           >
             {!sidebarCollapsed ? <span>Sign out</span> : null}
-            <LogOut className="size-3.5 shrink-0" />
+            <LogOut className="size-4 shrink-0" />
           </button>
         </div>
       </aside>
@@ -878,7 +898,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs text-soft hover:border-gold/40">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm text-soft hover:border-gold/40">
                 <input
                   type="checkbox"
                   checked={autoRefresh}
@@ -890,9 +910,9 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
               <button
                 type="button"
                 onClick={() => loadAll()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
+                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-soft transition-colors hover:border-gold/50 hover:text-gold"
               >
-                <RefreshCw className={cn("size-3", loading && "animate-spin")} />
+                <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
                 Refresh
               </button>
             </div>
@@ -918,49 +938,49 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
         {/* KPI Summary Strip */}
         <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
-            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
+            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
               Enquiries
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink">
+            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
               {kpis.totalEnquiries}
             </p>
-            <p className="mt-1 text-xs text-gold">
+            <p className="mt-1.5 text-sm text-gold">
               {kpis.newEnquiries} new awaiting reply
             </p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
-            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
+            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
               Paid Revenue
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-gold">
+            <p className="mt-2 font-display text-3xl font-light text-gold sm:text-4xl">
               ₹{kpis.totalRevenue.toLocaleString("en-IN")}
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1.5 text-sm text-muted">
               {kpis.paidCount} completed payment{kpis.paidCount === 1 ? "" : "s"}
             </p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
-            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
+            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
               Live Services
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink">
+            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
               {kpis.activeServices}
-              <span className="text-lg text-dim"> / {kpis.totalServices}</span>
+              <span className="text-xl text-dim"> / {kpis.totalServices}</span>
             </p>
-            <p className="mt-1 text-xs text-muted">Dynamic on homepage</p>
+            <p className="mt-1.5 text-sm text-muted">Dynamic on homepage</p>
           </div>
 
-          <div className="rounded-[4px] border border-line bg-[#101216] p-4">
-            <p className="text-[10px] font-medium tracking-[0.16em] text-dim uppercase">
+          <div className="rounded-[4px] border border-line bg-[#101216] p-5">
+            <p className="text-xs font-medium tracking-[0.16em] text-dim uppercase">
               Active Plans
             </p>
-            <p className="mt-2 font-display text-3xl font-light text-ink">
+            <p className="mt-2 font-display text-3xl font-light text-ink sm:text-4xl">
               {kpis.activePlans}
             </p>
-            <p className="mt-1 text-xs text-muted">{kpis.payPlans} with Pay Now enabled</p>
+            <p className="mt-1.5 text-sm text-muted">{kpis.payPlans} with Pay Now enabled</p>
           </div>
         </div>
 
@@ -977,19 +997,19 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-1 flex-wrap items-center gap-3">
                 <div className="relative min-w-[220px] flex-1 max-w-sm">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-dim" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-dim" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name, phone, email, service…"
-                    className="field pl-9"
+                    className="field pl-10 text-base"
                   />
                 </div>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-                  className="field max-w-[180px]"
+                  className="field max-w-[190px] text-base"
                 >
                   <option value="all">All Statuses</option>
                   <option value="new">New</option>
@@ -998,108 +1018,192 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 </select>
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  downloadCsv(
-                    "lush-enquiries.csv",
-                    ["Name", "Email", "Phone", "Service", "Plan/Mode", "Status", "Message", "Date"],
-                    filteredEnquiries.map((e) => [
-                      e.full_name,
-                      e.email,
-                      e.phone,
-                      e.service,
-                      e.budget,
-                      e.status,
-                      e.description,
-                      e.created_at,
-                    ]),
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
-              >
-                <Download className="size-3.5" />
-                Export CSV
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div
+                  role="group"
+                  aria-label="View mode"
+                  className="inline-flex items-center rounded-full border border-line bg-[#101216] p-1"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                      viewMode === "list"
+                        ? "bg-gold font-medium text-[#0A0B0D]"
+                        : "text-muted hover:text-ink",
+                    )}
+                  >
+                    <List className="size-4" />
+                    List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                      viewMode === "grid"
+                        ? "bg-gold font-medium text-[#0A0B0D]"
+                        : "text-muted hover:text-ink",
+                    )}
+                  >
+                    <LayoutGrid className="size-4" />
+                    Grid
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      "lush-enquiries.csv",
+                      ["Name", "Email", "Phone", "Service", "Plan/Mode", "Status", "Message", "Date"],
+                      filteredEnquiries.map((e) => [
+                        e.full_name,
+                        e.email,
+                        e.phone,
+                        e.service,
+                        e.budget,
+                        e.status,
+                        e.description,
+                        e.created_at,
+                      ]),
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-soft transition-colors hover:border-gold/50 hover:text-gold"
+                >
+                  <Download className="size-4" />
+                  Export CSV
+                </button>
+              </div>
             </div>
 
             {filteredEnquiries.length === 0 ? (
-              <div className="rounded-[3px] border border-line bg-[#101216] p-8 text-center text-sm text-dim">
+              <div className="rounded-[4px] border border-line bg-[#101216] p-10 text-center text-base text-dim">
                 No enquiries match your filter.
               </div>
             ) : (
-              <div className="grid gap-4">
-                {pagedEnquiries.map((item) => {
-                  const cleanPhone = item.phone.replace(/[^\d]/g, "");
-                  const waReply = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                    `Hi ${item.full_name}, thanks for reaching out to Lush Software Development regarding ${item.service}.`,
-                  )}`;
+              <div>
+                <div
+                  className={cn(
+                    viewMode === "grid"
+                      ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                      : "grid gap-3.5",
+                  )}
+                >
+                  {pagedEnquiries.map((item) => {
+                    const cleanPhone = item.phone.replace(/[^\d]/g, "");
+                    const waReply = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                      `Hi ${item.full_name}, thanks for reaching out to Lush Software Development regarding ${item.service}.`,
+                    )}`;
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-[4px] border border-line bg-[#101216] p-5"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
+                    return (
+                      <div
+                        key={item.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedEnquiry(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedEnquiry(item);
+                          }
+                        }}
+                        className={cn(
+                          "cursor-pointer rounded-[6px] border border-line bg-[#101216] p-5 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
+                          viewMode === "grid" && "flex h-full flex-col justify-between",
+                        )}
+                      >
                         <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-medium text-ink">{item.full_name}</h3>
-                            <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] text-gold uppercase">
-                              {item.budget}
-                            </span>
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <h3 className="text-lg font-medium text-ink">{item.full_name}</h3>
+                                <span className="rounded-full border border-gold/30 bg-gold/10 px-3 py-0.5 text-xs font-medium tracking-[0.1em] text-gold uppercase">
+                                  {item.budget}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
+                                    item.status === "new"
+                                      ? "bg-gold/15 text-gold"
+                                      : item.status === "contacted"
+                                        ? "bg-[#121C17] text-[#9ECDB5]"
+                                        : "bg-[#191C22] text-muted",
+                                  )}
+                                >
+                                  {item.status}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-sm text-muted">
+                                {item.email} · {item.phone}
+                              </p>
+                              <p className="mt-1 text-sm font-medium text-soft">{item.service}</p>
+                            </div>
+
+                            {viewMode === "list" ? (
+                              <div
+                                className="flex flex-wrap items-center gap-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <select
+                                  value={item.status}
+                                  disabled={savingId === item.id}
+                                  onChange={(e) =>
+                                    updateEnquiryStatus(item.id, e.target.value as EnquiryStatus)
+                                  }
+                                  className="field min-w-[140px] py-2 text-sm"
+                                >
+                                  <option value="new">New</option>
+                                  <option value="contacted">Contacted</option>
+                                  <option value="closed">Closed</option>
+                                </select>
+
+                                <a
+                                  href={waReply}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3.5 py-2 text-sm text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]"
+                                >
+                                  <MessageCircle className="size-4" />
+                                  WhatsApp
+                                </a>
+
+                                <button
+                                  type="button"
+                                  onClick={() => deleteEnquiry(item.id)}
+                                  disabled={savingId === item.id}
+                                  aria-label="Delete enquiry"
+                                  className="rounded-full border border-line p-2.5 text-dim transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
+                                >
+                                  <Trash2 className="size-4" />
+                                </button>
+                              </div>
+                            ) : null}
                           </div>
-                          <p className="mt-1 text-xs text-muted">
-                            {item.email} · {item.phone} ·{" "}
-                            <span className="text-soft">{item.service}</span>
+
+                          <p
+                            className={cn(
+                              "mt-3.5 whitespace-pre-wrap rounded-[4px] border border-line/60 bg-[#0B0D10] p-3.5 text-[15px] leading-relaxed text-soft",
+                              viewMode === "grid" ? "line-clamp-3" : "line-clamp-2",
+                            )}
+                          >
+                            {item.description}
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                          <select
-                            value={item.status}
-                            disabled={savingId === item.id}
-                            onChange={(e) =>
-                              updateEnquiryStatus(item.id, e.target.value as EnquiryStatus)
-                            }
-                            className="field min-w-[140px] py-1.5 text-xs"
-                          >
-                            <option value="new">New</option>
-                            <option value="contacted">Contacted</option>
-                            <option value="closed">Closed</option>
-                          </select>
-
-                          <a
-                            href={waReply}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3 py-1.5 text-xs text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]"
-                          >
-                            <MessageCircle className="size-3.5" />
-                            WhatsApp
-                          </a>
-
-                          <button
-                            type="button"
-                            onClick={() => deleteEnquiry(item.id)}
-                            disabled={savingId === item.id}
-                            aria-label="Delete enquiry"
-                            className="rounded-full border border-line p-2 text-dim transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </button>
+                        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-3">
+                          <span className="text-xs text-dim">
+                            Received: {new Date(item.created_at).toLocaleString("en-IN")}
+                          </span>
+                          <span className="text-xs font-medium text-gold">
+                            Click to view details →
+                          </span>
                         </div>
                       </div>
-
-                      <p className="mt-3 whitespace-pre-wrap rounded-[3px] border border-line/60 bg-[#0B0D10] p-3 text-sm text-soft">
-                        {item.description}
-                      </p>
-
-                      <p className="mt-2 text-[11px] text-dim">
-                        Received: {new Date(item.created_at).toLocaleString("en-IN")}
-                      </p>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
                 <PaginationBar
                   page={enquiriesPage}
                   totalItems={filteredEnquiries.length}
@@ -1116,19 +1220,19 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-1 flex-wrap items-center gap-3">
                 <div className="relative min-w-[220px] flex-1 max-w-sm">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-dim" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-dim" />
                   <input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search client, plan, Razorpay ID…"
-                    className="field pl-9"
+                    className="field pl-10 text-base"
                   />
                 </div>
                 <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value as typeof paymentFilter)}
-                  className="field max-w-[180px]"
+                  className="field max-w-[190px] text-base"
                 >
                   <option value="all">All Payments</option>
                   <option value="paid">Paid</option>
@@ -1137,91 +1241,151 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 </select>
               </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  downloadCsv(
-                    "lush-payments.csv",
-                    ["Client", "Email", "Phone", "Project", "Amount (INR)", "Status", "Provider", "Reference ID", "Date"],
-                    filteredPayments.map((p) => [
-                      p.client_name,
-                      p.client_email,
-                      p.client_phone,
-                      p.project_title,
-                      p.amount_inr,
-                      p.status,
-                      p.provider,
-                      p.reference_id,
-                      p.paid_at || p.created_at,
-                    ]),
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-soft transition-colors hover:border-gold/50 hover:text-gold"
-              >
-                <Download className="size-3.5" />
-                Export CSV
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div
+                  role="group"
+                  aria-label="View mode"
+                  className="inline-flex items-center rounded-full border border-line bg-[#101216] p-1"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                      viewMode === "list"
+                        ? "bg-gold font-medium text-[#0A0B0D]"
+                        : "text-muted hover:text-ink",
+                    )}
+                  >
+                    <List className="size-4" />
+                    List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                      viewMode === "grid"
+                        ? "bg-gold font-medium text-[#0A0B0D]"
+                        : "text-muted hover:text-ink",
+                    )}
+                  >
+                    <LayoutGrid className="size-4" />
+                    Grid
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      "lush-payments.csv",
+                      ["Client", "Email", "Phone", "Project", "Amount (INR)", "Status", "Provider", "Reference ID", "Date"],
+                      filteredPayments.map((p) => [
+                        p.client_name,
+                        p.client_email,
+                        p.client_phone,
+                        p.project_title,
+                        p.amount_inr,
+                        p.status,
+                        p.provider,
+                        p.reference_id,
+                        p.paid_at || p.created_at,
+                      ]),
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-soft transition-colors hover:border-gold/50 hover:text-gold"
+                >
+                  <Download className="size-4" />
+                  Export CSV
+                </button>
+              </div>
             </div>
 
             {filteredPayments.length === 0 ? (
-              <div className="rounded-[3px] border border-line bg-[#101216] p-8 text-center text-sm text-dim">
+              <div className="rounded-[4px] border border-line bg-[#101216] p-10 text-center text-base text-dim">
                 No payments match your filter.
               </div>
             ) : (
-              pagedPayments.map((p) => {
-                const cleanPhone = p.client_phone.replace(/[^\d]/g, "");
-                const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                  `Hi ${p.client_name}, regarding your ${p.project_title} (${p.status.toUpperCase()}) with Lush Software Development.`,
-                )}`;
-                return (
-                  <div
-                    key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-4 rounded-[4px] border border-line bg-[#101216] p-5"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-medium text-ink">{p.client_name}</h3>
-                        <span
-                          className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] uppercase",
-                            p.status === "paid"
-                              ? "bg-[#121C17] text-[#9ECDB5]"
-                              : p.status === "pending"
-                                ? "bg-gold/10 text-gold"
-                                : "bg-[#1B1211] text-[#E0A79F]",
-                          )}
-                        >
-                          {p.status} · ₹{p.amount_inr.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted">
-                        {p.client_email} · {p.client_phone} ·{" "}
-                        <span className="text-soft">{p.project_title}</span>
-                      </p>
-                      {p.reference_id ? (
-                        <p className="mt-1 font-mono text-[11px] text-gold/80">
-                          Ref: {p.reference_id} ({p.provider})
+              <div
+                className={cn(
+                  viewMode === "grid"
+                    ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    : "grid gap-3.5",
+                )}
+              >
+                {pagedPayments.map((p) => {
+                  const cleanPhone = p.client_phone.replace(/[^\d]/g, "");
+                  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                    `Hi ${p.client_name}, regarding your ${p.project_title} (${p.status.toUpperCase()}) with Lush Software Development.`,
+                  )}`;
+                  return (
+                    <div
+                      key={p.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedPayment(p)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedPayment(p);
+                        }
+                      }}
+                      className={cn(
+                        "cursor-pointer rounded-[6px] border border-line bg-[#101216] p-5 transition-colors hover:border-gold/50 hover:bg-[#13161B] focus:outline-none focus-visible:border-gold",
+                        viewMode === "list"
+                          ? "flex flex-wrap items-center justify-between gap-4"
+                          : "flex h-full flex-col justify-between gap-4",
+                      )}
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="text-lg font-medium text-ink">{p.client_name}</h3>
+                          <span
+                            className={cn(
+                              "rounded-full px-3 py-0.5 text-xs font-medium tracking-[0.1em] uppercase",
+                              p.status === "paid"
+                                ? "bg-[#121C17] text-[#9ECDB5]"
+                                : p.status === "pending"
+                                  ? "bg-gold/10 text-gold"
+                                  : "bg-[#1B1211] text-[#E0A79F]",
+                            )}
+                          >
+                            {p.status} · ₹{p.amount_inr.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-sm text-muted">
+                          {p.client_email} · {p.client_phone}
                         </p>
-                      ) : null}
-                    </div>
+                        <p className="mt-1 text-sm font-medium text-soft">{p.project_title}</p>
+                        {p.reference_id ? (
+                          <p className="mt-1.5 font-mono text-xs text-gold/80">
+                            Ref: {p.reference_id} ({p.provider})
+                          </p>
+                        ) : null}
+                      </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="text-[11px] text-dim">
-                        {new Date(p.paid_at || p.created_at).toLocaleString("en-IN")}
-                      </span>
-                      <a
-                        href={waUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3 py-1.5 text-xs text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]"
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-3"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        <MessageCircle className="size-3.5" />
-                        WhatsApp
-                      </a>
+                        <span className="text-xs text-dim">
+                          {new Date(p.paid_at || p.created_at).toLocaleString("en-IN")}
+                        </span>
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3.5 py-2 text-sm text-gold transition-colors hover:bg-gold hover:text-[#0A0B0D]"
+                        >
+                          <MessageCircle className="size-4" />
+                          WhatsApp
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
             <PaginationBar
               page={paymentsPage}
@@ -1322,10 +1486,10 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         <span className="font-mono text-xs text-dim">{service.number}</span>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-medium text-ink">{service.title}</h3>
+                            <h3 className="text-lg font-medium text-ink">{service.title}</h3>
                             <span
                               className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase",
+                                "rounded-full px-2.5 py-0.5 text-xs font-medium uppercase",
                                 service.is_active
                                   ? "bg-[#121C17] text-[#9ECDB5]"
                                   : "bg-[#1B1211] text-[#E0A79F]",
@@ -1334,7 +1498,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                               {service.is_active ? "Active" : "Hidden"}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-dim">{service.discipline}</p>
+                          <p className="mt-1 text-sm text-dim">{service.discipline}</p>
                         </div>
                       </div>
 
@@ -1619,13 +1783,13 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         <span className="font-mono text-xs text-dim">{plan.number}</span>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-medium text-ink">{plan.name}</h3>
-                            <span className="font-display text-lg text-gold">
+                            <h3 className="text-lg font-medium text-ink">{plan.name}</h3>
+                            <span className="font-display text-xl text-gold">
                               {plan.price_display}
                             </span>
                             <span
                               className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase",
+                                "rounded-full px-2.5 py-0.5 text-xs font-medium uppercase",
                                 plan.is_active
                                   ? "bg-[#121C17] text-[#9ECDB5]"
                                   : "bg-[#1B1211] text-[#E0A79F]",
@@ -1634,17 +1798,17 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                               {plan.is_active ? "Active" : "Hidden"}
                             </span>
                             {plan.allow_pay ? (
-                              <span className="rounded-full border border-gold/30 bg-gold/10 px-2 py-0.5 text-[10px] text-gold uppercase">
+                              <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-xs text-gold uppercase">
                                 Pay Now
                               </span>
                             ) : null}
                             {plan.allow_without_pay ? (
-                              <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-muted uppercase">
+                              <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted uppercase">
                                 Free Enquiry
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-0.5 text-xs text-dim">{plan.price_note}</p>
+                          <p className="mt-1 text-sm text-dim">{plan.price_note}</p>
                         </div>
                       </div>
 
@@ -2110,13 +2274,13 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-dim">
                           <span className="font-mono text-gold">{blog.category}</span>
                           <span>·</span>
                           <span>/blog/{blog.slug}</span>
                           <span
                             className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] uppercase",
+                              "rounded-full px-2.5 py-0.5 text-xs uppercase",
                               blog.is_published
                                 ? "bg-[#121C17] text-[#9ECDB5]"
                                 : "bg-[#1B1211] text-[#E0A79F]",
@@ -2381,6 +2545,249 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
         ) : null}
       </main>
       </div>
+
+      {/* ENQUIRY DETAIL MODAL */}
+      {selectedEnquiry ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="enquiry-modal-title"
+          onClick={() => setSelectedEnquiry(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[8px] border border-line bg-[#101216] p-6 shadow-2xl sm:p-8"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs font-medium tracking-[0.12em] text-gold uppercase">
+                    {selectedEnquiry.budget}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-medium capitalize",
+                      selectedEnquiry.status === "new"
+                        ? "bg-gold/15 text-gold"
+                        : selectedEnquiry.status === "contacted"
+                          ? "bg-[#121C17] text-[#9ECDB5]"
+                          : "bg-[#191C22] text-muted",
+                    )}
+                  >
+                    {selectedEnquiry.status}
+                  </span>
+                </div>
+                <h2
+                  id="enquiry-modal-title"
+                  className="mt-3 font-display text-2xl font-light text-ink sm:text-3xl"
+                >
+                  {selectedEnquiry.full_name}
+                </h2>
+                <p className="mt-1 text-sm text-dim">
+                  Received {new Date(selectedEnquiry.created_at).toLocaleString("en-IN")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEnquiry(null)}
+                aria-label="Close modal"
+                className="rounded-full border border-line p-2 text-dim transition-colors hover:border-gold/50 hover:text-ink"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Email</p>
+                <a
+                  href={`mailto:${selectedEnquiry.email}`}
+                  className="mt-1.5 inline-flex items-center gap-2 break-all text-base text-ink hover:text-gold"
+                >
+                  <Mail className="size-4 shrink-0 text-gold" />
+                  {selectedEnquiry.email}
+                </a>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Phone</p>
+                <a
+                  href={`tel:${selectedEnquiry.phone}`}
+                  className="mt-1.5 inline-flex items-center gap-2 text-base text-ink hover:text-gold"
+                >
+                  <Phone className="size-4 shrink-0 text-gold" />
+                  {selectedEnquiry.phone}
+                </a>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Requested Service</p>
+                <p className="mt-1.5 text-base font-medium text-soft">{selectedEnquiry.service}</p>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Enquiry ID</p>
+                <p className="mt-1.5 break-all font-mono text-sm text-muted">
+                  {selectedEnquiry.id}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs tracking-[0.14em] text-dim uppercase">
+                Client Message / Project Details
+              </p>
+              <div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-[5px] border border-line bg-[#0B0D10] p-4 text-base leading-relaxed text-ink">
+                {selectedEnquiry.description}
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  value={selectedEnquiry.status}
+                  disabled={savingId === selectedEnquiry.id}
+                  onChange={(e) =>
+                    updateEnquiryStatus(selectedEnquiry.id, e.target.value as EnquiryStatus)
+                  }
+                  className="field min-w-[160px] py-2 text-base"
+                >
+                  <option value="new">New</option>
+                  <option value="contacted">Contacted</option>
+                  <option value="closed">Closed</option>
+                </select>
+                <a
+                  href={`https://wa.me/${selectedEnquiry.phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                    `Hi ${selectedEnquiry.full_name}, thanks for reaching out to Lush Software Development regarding ${selectedEnquiry.service}.`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-medium text-[#0A0B0D] transition-colors hover:bg-gold-bright"
+                >
+                  <MessageCircle className="size-4" />
+                  Reply on WhatsApp
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => deleteEnquiry(selectedEnquiry.id)}
+                disabled={savingId === selectedEnquiry.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
+              >
+                <Trash2 className="size-4" />
+                Delete Enquiry
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* PAYMENT DETAIL MODAL */}
+      {selectedPayment ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-modal-title"
+          onClick={() => setSelectedPayment(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[8px] border border-line bg-[#101216] p-6 shadow-2xl sm:p-8"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
+              <div>
+                <span
+                  className={cn(
+                    "inline-block rounded-full px-3 py-1 text-xs font-medium tracking-[0.12em] uppercase",
+                    selectedPayment.status === "paid"
+                      ? "bg-[#121C17] text-[#9ECDB5]"
+                      : selectedPayment.status === "pending"
+                        ? "bg-gold/10 text-gold"
+                        : "bg-[#1B1211] text-[#E0A79F]",
+                  )}
+                >
+                  {selectedPayment.status} · ₹{selectedPayment.amount_inr.toLocaleString("en-IN")}
+                </span>
+                <h2
+                  id="payment-modal-title"
+                  className="mt-3 font-display text-2xl font-light text-ink sm:text-3xl"
+                >
+                  {selectedPayment.client_name}
+                </h2>
+                <p className="mt-1 text-sm text-dim">
+                  {new Date(selectedPayment.paid_at || selectedPayment.created_at).toLocaleString(
+                    "en-IN",
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPayment(null)}
+                aria-label="Close modal"
+                className="rounded-full border border-line p-2 text-dim transition-colors hover:border-gold/50 hover:text-ink"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Email</p>
+                <a
+                  href={`mailto:${selectedPayment.client_email}`}
+                  className="mt-1.5 inline-flex items-center gap-2 break-all text-base text-ink hover:text-gold"
+                >
+                  <Mail className="size-4 shrink-0 text-gold" />
+                  {selectedPayment.client_email}
+                </a>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Phone</p>
+                <a
+                  href={`tel:${selectedPayment.client_phone}`}
+                  className="mt-1.5 inline-flex items-center gap-2 text-base text-ink hover:text-gold"
+                >
+                  <Phone className="size-4 shrink-0 text-gold" />
+                  {selectedPayment.client_phone}
+                </a>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Project / Plan</p>
+                <p className="mt-1.5 text-base font-medium text-soft">
+                  {selectedPayment.project_title}
+                </p>
+              </div>
+              <div className="rounded-[5px] border border-line/70 bg-[#0B0D10] p-4">
+                <p className="text-xs tracking-[0.14em] text-dim uppercase">Provider & Reference</p>
+                <p className="mt-1.5 break-all font-mono text-sm text-gold">
+                  {selectedPayment.reference_id || "—"} ({selectedPayment.provider})
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <a
+                href={`https://wa.me/${selectedPayment.client_phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                  `Hi ${selectedPayment.client_name}, regarding your ${selectedPayment.project_title} (${selectedPayment.status.toUpperCase()}) with Lush Software Development.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-medium text-[#0A0B0D] transition-colors hover:bg-gold-bright"
+              >
+                <MessageCircle className="size-4" />
+                Message on WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => setSelectedPayment(null)}
+                className="rounded-full border border-line px-5 py-2.5 text-sm text-soft hover:border-gold/50 hover:text-ink"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
