@@ -1,5 +1,4 @@
-import type { NextConfig } from "next";
-
+/** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -13,7 +12,7 @@ const imageCacheHeaders = [
   { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
 ];
 
-const nextConfig: NextConfig = {
+const nextConfig = {
   poweredByHeader: false,
   trailingSlash: false,
   images: {
