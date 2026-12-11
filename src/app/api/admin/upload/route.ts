@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const UPLOAD_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const UPLOAD_MAX_REQUESTS = 15;
 const ALLOWED_TYPES = new Set([
   "image/png",
   "image/jpeg",
@@ -45,6 +48,18 @@ export async function POST(request: Request) {
   const { error } = await requireAdmin();
   if (error) return error;
 
+  const rate = checkRateLimit(
+    `admin-upload:${getClientIp(request)}`,
+    UPLOAD_MAX_REQUESTS,
+    UPLOAD_WINDOW_MS,
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Upload limit reached (max 15 images per hour). Please try again later." },
+      { status: 429 },
+    );
+  }
+
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
@@ -73,7 +88,7 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Image must be 5 MB or smaller." },
+        { error: "Image must be 2 MB or smaller." },
         { status: 400 },
       );
     }

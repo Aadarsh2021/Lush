@@ -596,8 +596,8 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   };
 
   const uploadBlogImage = async (file: File, targetId: string) => {
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image must be 5 MB or smaller.");
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Image must be 2 MB or smaller.");
       return;
     }
     setUploadingBlogTarget(targetId);
@@ -2152,7 +2152,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                   </label>
                 </div>
                 <p className="text-[11px] text-dim">
-                  Upload limit: Max 5 MB (PNG, JPG, WebP, AVIF, SVG) or paste any image URL above.
+                  Upload limit: Max 2 MB (PNG, JPG, WebP, AVIF · max 15 uploads/hr) or paste any image URL above.
                 </p>
                 {newBlog.image_url.trim() ? (
                   <img
@@ -2373,7 +2373,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           </label>
                         </div>
                         <p className="text-[11px] text-dim">
-                          Upload limit: Max 5 MB (PNG, JPG, WebP, AVIF, SVG) or paste any image URL above.
+                          Upload limit: Max 2 MB (PNG, JPG, WebP, AVIF · max 15 uploads/hr) or paste any image URL above.
                         </p>
                         {blog.image_url ? (
                           <img
