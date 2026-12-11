@@ -245,8 +245,20 @@ export function Contact({
 
   const openWhatsapp = (url: string) => {
     if (!url) return;
-    setLastWhatsappUrl(url);
-    window.open(url, "_blank", "noopener,noreferrer");
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.protocol !== "https:" ||
+        (parsed.hostname !== "wa.me" && parsed.hostname !== "api.whatsapp.com")
+      ) {
+        return;
+      }
+      const safeUrl = `https://${parsed.hostname}${parsed.pathname}${parsed.search}`;
+      setLastWhatsappUrl(safeUrl);
+      window.open(safeUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      // Ignore malformed URLs
+    }
   };
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
