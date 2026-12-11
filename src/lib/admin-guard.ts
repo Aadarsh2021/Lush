@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
-import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
+import { hasDatabaseEnv } from "@/lib/db";
 
 async function hasTrustedOrigin(): Promise<boolean> {
   const hdrs = await headers();
@@ -21,13 +21,12 @@ async function hasTrustedOrigin(): Promise<boolean> {
 }
 
 export async function requireAdmin() {
-  if (!hasSupabaseAdminEnv()) {
+  if (!hasDatabaseEnv()) {
     return {
       error: NextResponse.json(
-        { error: "Supabase environment variables are not configured." },
+        { error: "Database environment variables are not configured." },
         { status: 503 },
       ),
-      admin: null,
       user: null,
     };
   }
@@ -35,7 +34,6 @@ export async function requireAdmin() {
   if (!(await hasTrustedOrigin())) {
     return {
       error: NextResponse.json({ error: "Forbidden origin" }, { status: 403 }),
-      admin: null,
       user: null,
     };
   }
@@ -44,14 +42,12 @@ export async function requireAdmin() {
   if (!session) {
     return {
       error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
-      admin: null,
       user: null,
     };
   }
 
   return {
     error: null,
-    admin: createSupabaseAdminClient(),
     user: session,
   };
 }

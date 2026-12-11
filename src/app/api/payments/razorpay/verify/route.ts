@@ -1,12 +1,29 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { buildWhatsAppEnquiryUrl, formatInr } from "@/lib/catalog";
-import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
+import { executeSql, hasDatabaseEnv, queryRows, toMysqlDatetime } from "@/lib/db";
+
+interface PaymentRow {
+  id: string;
+  client_name: string;
+  client_email: string;
+  client_phone: string;
+  project_title: string;
+  amount_inr: number;
+  status: string;
+  reference_id: string | null;
+}
+
+interface EnquiryRow {
+  service: string;
+  description: string;
+  budget: string;
+}
 
 export async function POST(request: Request) {
   try {
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!keySecret || !hasSupabaseAdminEnv()) {
+    if (!keySecret || !hasDatabaseEnv()) {
       return NextResponse.json(
         { error: "Payment verification is not configured." },
         { status: 503 },
@@ -36,25 +53,22 @@ export async function POST(request: Request) {
       .update(`${orderId}|${paymentId}`)
       .digest("hex");
 
-    const admin = createSupabaseAdminClient();
-
     if (expectedSignature !== signature) {
-      await admin
-        .from("payments")
-        .update({ status: "failed" })
-        .eq("id", paymentRecordId)
-        .eq("reference_id", orderId)
-        .neq("status", "paid");
+      await executeSql(
+        `UPDATE payments SET status = 'failed' WHERE id = ? AND reference_id = ? AND status <> 'paid'`,
+        [paymentRecordId, orderId],
+      );
 
       return NextResponse.json({ error: "Invalid payment signature." }, { status: 400 });
     }
 
     // Idempotency check: if already verified & paid, return existing record safely
-    const { data: existingPayment } = await admin
-      .from("payments")
-      .select("*")
-      .eq("id", paymentRecordId)
-      .single();
+    const existingRows = await queryRows<PaymentRow>(
+      `SELECT id, client_name, client_email, client_phone, project_title, amount_inr, status, reference_id
+       FROM payments WHERE id = ? LIMIT 1`,
+      [paymentRecordId],
+    );
+    const existingPayment = existingRows[0];
 
     if (existingPayment?.status === "paid" && existingPayment.reference_id === paymentId) {
       const whatsappUrl = buildWhatsAppEnquiryUrl({
@@ -78,22 +92,30 @@ export async function POST(request: Request) {
       });
     }
 
-    const { data: updatedPayment, error } = await admin
-      .from("payments")
-      .update({
-        status: "paid",
-        reference_id: paymentId,
-        paid_at: new Date().toISOString(),
-      })
-      .eq("id", paymentRecordId)
-      .eq("reference_id", orderId)
-      .select("*")
-      .single();
+    const paidAt = toMysqlDatetime();
+    const updateRes = await executeSql(
+      `UPDATE payments SET status = 'paid', reference_id = ?, paid_at = ?
+       WHERE id = ? AND reference_id = ? AND status <> 'paid'`,
+      [paymentId, paidAt, paymentRecordId, orderId],
+    );
 
-    if (error || !updatedPayment) {
-      if (error) console.error("[razorpay/verify] update failed:", error.message);
+    if (updateRes.affectedRows === 0) {
       return NextResponse.json(
         { error: "Failed to update payment status." },
+        { status: 500 },
+      );
+    }
+
+    const updatedRows = await queryRows<PaymentRow>(
+      `SELECT id, client_name, client_email, client_phone, project_title, amount_inr, status, reference_id
+       FROM payments WHERE id = ? LIMIT 1`,
+      [paymentRecordId],
+    );
+    const updatedPayment = updatedRows[0];
+
+    if (!updatedPayment) {
+      return NextResponse.json(
+        { error: "Failed to load updated payment." },
         { status: 500 },
       );
     }
@@ -102,21 +124,22 @@ export async function POST(request: Request) {
     let enquiryService = String(updatedPayment.project_title);
 
     if (enquiryId) {
-      const { data: enq } = await admin
-        .from("enquiries")
-        .select("service, description, budget")
-        .eq("id", enquiryId)
-        .single();
+      const enqRows = await queryRows<EnquiryRow>(
+        `SELECT service, description, budget FROM enquiries WHERE id = ? LIMIT 1`,
+        [enquiryId],
+      );
+      const enq = enqRows[0];
 
       if (enq) {
         enquiryDescription = String(enq.description ?? "");
         enquiryService = String(enq.service ?? enquiryService);
-        await admin
-          .from("enquiries")
-          .update({
-            budget: `${updatedPayment.project_title} (${formatInr(updatedPayment.amount_inr)}) — Paid [${paymentId}]`,
-          })
-          .eq("id", enquiryId);
+        await executeSql(
+          `UPDATE enquiries SET budget = ? WHERE id = ?`,
+          [
+            `${updatedPayment.project_title} (${formatInr(updatedPayment.amount_inr)}) — Paid [${paymentId}]`,
+            enquiryId,
+          ],
+        );
       }
     }
 

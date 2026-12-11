@@ -1,54 +1,71 @@
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/supabase/auth-guard";
+import { requireAdmin } from "@/lib/admin-guard";
+import { executeSql, queryRows, toMysqlDatetime, type SqlParam } from "@/lib/db";
+
+function formatServiceRow(row: Record<string, unknown>) {
+  return {
+    ...row,
+    is_active: row.is_active !== false && row.is_active !== 0,
+  };
+}
 
 export async function GET() {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
-  const { data, error: dbError } = await admin
-    .from("services")
-    .select("*")
-    .order("sort_order", { ascending: true });
-
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  try {
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT * FROM services ORDER BY sort_order ASC`,
+    );
+    return NextResponse.json({ services: rows.map(formatServiceRow) });
+  } catch (err) {
+    console.error("[admin/services GET] DB error:", err);
+    return NextResponse.json({ error: "Failed to load services." }, { status: 500 });
   }
-
-  return NextResponse.json({ services: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const body = (await request.json()) as Record<string, unknown>;
-  const { data, error: dbError } = await admin
-    .from("services")
-    .insert({
-      number: String(body.number ?? "05").trim(),
-      title: String(body.title ?? "").trim(),
-      description: String(body.description ?? "").trim(),
-      icon_key: String(body.icon_key ?? "globe").trim(),
-      form_value: String(body.form_value ?? body.title ?? "").trim(),
-      discipline: String(body.discipline ?? "").trim(),
-      sort_order: Number(body.sort_order ?? 0),
-      is_active: body.is_active !== false,
-    })
-    .select("*")
-    .single();
+  const id = crypto.randomUUID();
 
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  try {
+    await executeSql(
+      `INSERT INTO services
+        (id, number, title, description, icon_key, form_value, discipline, sort_order, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        String(body.number ?? "05").trim(),
+        String(body.title ?? "").trim(),
+        String(body.description ?? "").trim(),
+        String(body.icon_key ?? "globe").trim(),
+        String(body.form_value ?? body.title ?? "").trim(),
+        String(body.discipline ?? "").trim(),
+        Number(body.sort_order ?? 0),
+        body.is_active !== false ? 1 : 0,
+      ],
+    );
+
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT * FROM services WHERE id = ? LIMIT 1`,
+      [id],
+    );
+    revalidatePath("/");
+    return NextResponse.json({ service: rows[0] ? formatServiceRow(rows[0]) : null });
+  } catch (err) {
+    console.error("[admin/services POST] DB error:", err);
+    return NextResponse.json({ error: "Failed to create service." }, { status: 500 });
   }
-
-  revalidatePath("/");
-  return NextResponse.json({ service: data });
 }
 
 export async function PATCH(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const body = (await request.json()) as Record<string, unknown>;
   const id = String(body.id ?? "").trim();
@@ -56,34 +73,64 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Service id is required." }, { status: 400 });
   }
 
-  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (body.number !== undefined) updates.number = String(body.number).trim();
-  if (body.title !== undefined) updates.title = String(body.title).trim();
-  if (body.description !== undefined) updates.description = String(body.description).trim();
-  if (body.icon_key !== undefined) updates.icon_key = String(body.icon_key).trim();
-  if (body.form_value !== undefined) updates.form_value = String(body.form_value).trim();
-  if (body.discipline !== undefined) updates.discipline = String(body.discipline).trim();
-  if (body.sort_order !== undefined) updates.sort_order = Number(body.sort_order);
-  if (body.is_active !== undefined) updates.is_active = Boolean(body.is_active);
+  const fields: string[] = ["updated_at = ?"];
+  const values: SqlParam[] = [toMysqlDatetime()];
 
-  const { data, error: dbError } = await admin
-    .from("services")
-    .update(updates)
-    .eq("id", id)
-    .select("*")
-    .single();
-
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (body.number !== undefined) {
+    fields.push("number = ?");
+    values.push(String(body.number).trim());
+  }
+  if (body.title !== undefined) {
+    fields.push("title = ?");
+    values.push(String(body.title).trim());
+  }
+  if (body.description !== undefined) {
+    fields.push("description = ?");
+    values.push(String(body.description).trim());
+  }
+  if (body.icon_key !== undefined) {
+    fields.push("icon_key = ?");
+    values.push(String(body.icon_key).trim());
+  }
+  if (body.form_value !== undefined) {
+    fields.push("form_value = ?");
+    values.push(String(body.form_value).trim());
+  }
+  if (body.discipline !== undefined) {
+    fields.push("discipline = ?");
+    values.push(String(body.discipline).trim());
+  }
+  if (body.sort_order !== undefined) {
+    fields.push("sort_order = ?");
+    values.push(Number(body.sort_order));
+  }
+  if (body.is_active !== undefined) {
+    fields.push("is_active = ?");
+    values.push(body.is_active ? 1 : 0);
   }
 
-  revalidatePath("/");
-  return NextResponse.json({ service: data });
+  values.push(id);
+
+  try {
+    await executeSql(`UPDATE services SET ${fields.join(", ")} WHERE id = ?`, values);
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT * FROM services WHERE id = ? LIMIT 1`,
+      [id],
+    );
+    if (!rows[0]) {
+      return NextResponse.json({ error: "Service not found." }, { status: 404 });
+    }
+    revalidatePath("/");
+    return NextResponse.json({ service: formatServiceRow(rows[0]) });
+  } catch (err) {
+    console.error("[admin/services PATCH] DB error:", err);
+    return NextResponse.json({ error: "Failed to update service." }, { status: 500 });
+  }
 }
 
 export async function DELETE(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -91,11 +138,12 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Service id is required." }, { status: 400 });
   }
 
-  const { error: dbError } = await admin.from("services").delete().eq("id", id);
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  try {
+    await executeSql(`DELETE FROM services WHERE id = ?`, [id]);
+    revalidatePath("/");
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/services DELETE] DB error:", err);
+    return NextResponse.json({ error: "Failed to delete service." }, { status: 500 });
   }
-
-  revalidatePath("/");
-  return NextResponse.json({ ok: true });
 }

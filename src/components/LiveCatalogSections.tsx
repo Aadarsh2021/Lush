@@ -5,7 +5,6 @@ import { Services } from "@/components/sections/Services";
 import { Work } from "@/components/sections/Work";
 import { Approach } from "@/components/sections/Approach";
 import { Contact } from "@/components/sections/Contact";
-import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { PricingPlanItem, ServiceItem } from "@/lib/types";
 
 export function LiveCatalogSections({
@@ -34,30 +33,13 @@ export function LiveCatalogSections({
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-
-    const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel("lush-live-catalog")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "services" },
-        () => {
-          refreshCatalog();
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "pricing_plans" },
-        () => {
-          refreshCatalog();
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        refreshCatalog();
+      }
     };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [refreshCatalog]);
 
   return (

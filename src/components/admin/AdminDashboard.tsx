@@ -34,7 +34,6 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type {
   BlogPostItem,
   EnquiryItem,
@@ -242,39 +241,6 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }, 30000);
     return () => window.clearInterval(timer);
   }, [autoRefresh, editingServiceId, editingPlanId, editingBlogId, loadAll]);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel("lush-admin-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "services" },
-        () => {
-          if (!editingServiceId) loadAll(true);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "pricing_plans" },
-        () => {
-          if (!editingPlanId) loadAll(true);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "blog_posts" },
-        () => {
-          if (!editingBlogId) loadAll(true);
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [editingServiceId, editingPlanId, editingBlogId, loadAll]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -2263,7 +2229,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
             {blogs.length === 0 ? (
               <div className="rounded-[4px] border border-line bg-[#101216] p-8 text-center text-xs text-muted">
-                No blog posts in database yet. Run <code className="text-gold">supabase/blog_posts.sql</code> in Supabase SQL Editor or click &ldquo;New Blog Post&rdquo; after creating the table.
+                No blog posts in database yet. Click &ldquo;New Blog Post&rdquo; to publish your first article.
               </div>
             ) : null}
 

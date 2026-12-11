@@ -1,7 +1,8 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { buildWhatsAppEnquiryUrl, formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { executeSql, hasDatabaseEnv } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
-import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGITS = /^\d{7,15}$/;
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
         { status: 429 },
       );
     }
+
     const body = (await request.json()) as {
       name?: string;
       email?: string;
@@ -56,12 +58,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!hasSupabaseAdminEnv()) {
+    if (!hasDatabaseEnv()) {
       return NextResponse.json(
-        {
-          error:
-            "Dashboard database is not connected yet. Add Supabase credentials to .env.local.",
-        },
+        { error: "Dashboard database is not connected yet." },
         { status: 503 },
       );
     }
@@ -89,23 +88,15 @@ export async function POST(request: Request) {
       budgetLabel = `${plan.name} (${priceText}) — Without Pay`;
     }
 
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("enquiries")
-      .insert({
-        full_name: name,
-        email,
-        phone,
-        service,
-        budget: budgetLabel,
-        description: message,
-        status: "new",
-      })
-      .select("id")
-      .single();
-
-    if (error || !data) {
-      if (error) console.error("[enquiries] insert failed:", error.message);
+    const enquiryId = crypto.randomUUID();
+    try {
+      await executeSql(
+        `INSERT INTO enquiries (id, full_name, email, phone, service, budget, description, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`,
+        [enquiryId, name, email, phone, service, budgetLabel, message],
+      );
+    } catch (err) {
+      console.error("[enquiries] insert failed:", err);
       return NextResponse.json(
         { error: "Failed to save enquiry to dashboard." },
         { status: 500 },
@@ -125,7 +116,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      enquiryId: data.id,
+      enquiryId,
       whatsappUrl,
     });
   } catch (err) {

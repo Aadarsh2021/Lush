@@ -1,7 +1,7 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/supabase/auth-guard";
+import { requireAdmin } from "@/lib/admin-guard";
 
-const BUCKET = "blog-images";
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = new Set([
   "image/png",
@@ -41,16 +41,20 @@ function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
   return false;
 }
 
-function sanitizeFilename(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]/g, "-")
-    .replace(/-+/g, "-");
-}
-
 export async function POST(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return NextResponse.json(
+      { error: "Cloudinary credentials are not configured." },
+      { status: 503 },
+    );
+  }
 
   try {
     const formData = await request.formData();
@@ -82,42 +86,47 @@ export async function POST(request: Request) {
       );
     }
 
-    // Ensure public bucket exists (auto-create on first upload)
-    const { data: bucketInfo } = await admin.storage.getBucket(BUCKET);
-    if (!bucketInfo) {
-      const { error: createErr } = await admin.storage.createBucket(BUCKET, {
-        public: true,
-        fileSizeLimit: MAX_BYTES,
-      });
-      if (createErr) {
-        return NextResponse.json(
-          { error: createErr.message || "Could not initialize storage bucket." },
-          { status: 500 },
-        );
-      }
-    }
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "lush-blog-covers";
+    const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const signature = crypto
+      .createHash("sha1")
+      .update(signaturePayload)
+      .digest("hex");
 
-    const safeName = sanitizeFilename(file.name || "cover.webp");
-    const path = `covers/${Date.now()}-${safeName}`;
+    const uploadForm = new FormData();
+    uploadForm.append("file", new Blob([buffer], { type: file.type }), file.name || "cover.webp");
+    uploadForm.append("api_key", apiKey);
+    uploadForm.append("timestamp", String(timestamp));
+    uploadForm.append("folder", folder);
+    uploadForm.append("signature", signature);
 
-    const { error: uploadErr } = await admin.storage.from(BUCKET).upload(path, buffer, {
-      contentType: file.type,
-      cacheControl: "31536000",
-      upsert: false,
-    });
+    const cloudinaryRes = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+      {
+        method: "POST",
+        body: uploadForm,
+      },
+    );
 
-    if (uploadErr) {
+    const payload = (await cloudinaryRes.json()) as {
+      secure_url?: string;
+      error?: { message?: string };
+    };
+
+    if (!cloudinaryRes.ok || !payload.secure_url) {
+      console.error("[admin/upload] Cloudinary error:", payload.error?.message);
       return NextResponse.json(
-        { error: uploadErr.message || "Failed to upload image." },
+        { error: "Failed to upload image to Cloudinary." },
         { status: 500 },
       );
     }
 
-    const { data: publicData } = admin.storage.from(BUCKET).getPublicUrl(path);
-    return NextResponse.json({ ok: true, url: publicData.publicUrl });
+    return NextResponse.json({ ok: true, url: payload.secure_url });
   } catch (err) {
+    console.error("[admin/upload] unexpected error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Image upload failed." },
+      { error: "Image upload failed." },
       { status: 500 },
     );
   }

@@ -1,31 +1,30 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/supabase/auth-guard";
+import { requireAdmin } from "@/lib/admin-guard";
+import { executeSql, queryRows } from "@/lib/db";
 
 export async function GET() {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
-  const [enquiriesRes, paymentsRes] = await Promise.all([
-    admin.from("enquiries").select("*").order("created_at", { ascending: false }),
-    admin.from("payments").select("*").order("created_at", { ascending: false }),
-  ]);
+  try {
+    const [enquiries, payments] = await Promise.all([
+      queryRows(`SELECT * FROM enquiries ORDER BY created_at DESC`),
+      queryRows(`SELECT * FROM payments ORDER BY created_at DESC`),
+    ]);
 
-  if (enquiriesRes.error) {
-    return NextResponse.json({ error: enquiriesRes.error.message }, { status: 500 });
+    return NextResponse.json({
+      enquiries: enquiries ?? [],
+      payments: payments ?? [],
+    });
+  } catch (err) {
+    console.error("[admin/enquiries GET] DB error:", err);
+    return NextResponse.json({ error: "Failed to load enquiries." }, { status: 500 });
   }
-  if (paymentsRes.error) {
-    return NextResponse.json({ error: paymentsRes.error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({
-    enquiries: enquiriesRes.data ?? [],
-    payments: paymentsRes.data ?? [],
-  });
 }
 
 export async function PATCH(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const body = (await request.json()) as { id?: string; status?: string };
   const id = String(body.id ?? "").trim();
@@ -38,23 +37,22 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const { data, error: dbError } = await admin
-    .from("enquiries")
-    .update({ status })
-    .eq("id", id)
-    .select("*")
-    .single();
-
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  try {
+    await executeSql(`UPDATE enquiries SET status = ? WHERE id = ?`, [status, id]);
+    const rows = await queryRows(`SELECT * FROM enquiries WHERE id = ? LIMIT 1`, [id]);
+    if (!rows[0]) {
+      return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
+    }
+    return NextResponse.json({ enquiry: rows[0] });
+  } catch (err) {
+    console.error("[admin/enquiries PATCH] DB error:", err);
+    return NextResponse.json({ error: "Failed to update enquiry." }, { status: 500 });
   }
-
-  return NextResponse.json({ enquiry: data });
 }
 
 export async function DELETE(request: Request) {
-  const { error, admin } = await requireAdmin();
-  if (error || !admin) return error!;
+  const { error } = await requireAdmin();
+  if (error) return error;
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
@@ -62,10 +60,11 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Enquiry id is required." }, { status: 400 });
   }
 
-  const { error: dbError } = await admin.from("enquiries").delete().eq("id", id);
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+  try {
+    await executeSql(`DELETE FROM enquiries WHERE id = ?`, [id]);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/enquiries DELETE] DB error:", err);
+    return NextResponse.json({ error: "Failed to delete enquiry." }, { status: 500 });
   }
-
-  return NextResponse.json({ ok: true });
 }

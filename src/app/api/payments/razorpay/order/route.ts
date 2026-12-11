@@ -1,8 +1,9 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { formatInr, getPlanByIdFromDb } from "@/lib/catalog";
+import { executeSql, hasDatabaseEnv } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
-import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGITS = /^\d{7,15}$/;
@@ -22,25 +23,20 @@ export async function POST(request: Request) {
         { status: 429 },
       );
     }
+
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
     if (!keyId || !keySecret) {
       return NextResponse.json(
-        {
-          error:
-            "Razorpay is not configured yet. Add NEXT_PUBLIC_RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env.local.",
-        },
+        { error: "Razorpay is not configured yet." },
         { status: 503 },
       );
     }
 
-    if (!hasSupabaseAdminEnv()) {
+    if (!hasDatabaseEnv()) {
       return NextResponse.json(
-        {
-          error:
-            "Dashboard database is not connected yet. Add Supabase credentials to .env.local.",
-        },
+        { error: "Dashboard database is not connected yet." },
         { status: 503 },
       );
     }
@@ -83,7 +79,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Fetch price strictly from Supabase DB — never accept price/amount from client
+    // Fetch price strictly from DB — never accept price/amount from client
     const plan = await getPlanByIdFromDb(planId);
     if (!plan) {
       return NextResponse.json({ error: "Selected plan not found." }, { status: 404 });
@@ -113,41 +109,40 @@ export async function POST(request: Request) {
       },
     });
 
-    const admin = createSupabaseAdminClient();
+    const paymentRecordId = crypto.randomUUID();
+    const enquiryId = crypto.randomUUID();
 
-    const [{ data: paymentRow, error: paymentErr }, { data: enquiryRow, error: enquiryErr }] =
+    try {
       await Promise.all([
-        admin
-          .from("payments")
-          .insert({
-            client_name: name,
-            client_email: email,
-            client_phone: phone,
-            project_title: `${service} — ${plan.name}`,
-            amount_inr: plan.price_amount,
-            status: "pending",
-            provider: "Razorpay",
-            reference_id: order.id,
-          })
-          .select("id")
-          .single(),
-        admin
-          .from("enquiries")
-          .insert({
-            full_name: name,
+        executeSql(
+          `INSERT INTO payments (id, client_name, client_email, client_phone, project_title, amount_inr, status, provider, reference_id)
+           VALUES (?, ?, ?, ?, ?, ?, 'pending', 'Razorpay', ?)`,
+          [
+            paymentRecordId,
+            name,
+            email,
+            phone,
+            `${service} — ${plan.name}`,
+            plan.price_amount,
+            order.id,
+          ],
+        ),
+        executeSql(
+          `INSERT INTO enquiries (id, full_name, email, phone, service, budget, description, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`,
+          [
+            enquiryId,
+            name,
             email,
             phone,
             service,
-            budget: `${plan.name} (${formatInr(plan.price_amount)}) — Pay Now [Pending]`,
-            description: message,
-            status: "new",
-          })
-          .select("id")
-          .single(),
+            `${plan.name} (${formatInr(plan.price_amount)}) — Pay Now [Pending]`,
+            message,
+          ],
+        ),
       ]);
-
-    if (paymentErr || !paymentRow || enquiryErr || !enquiryRow) {
-      console.error("[razorpay/order] DB insert failed:", paymentErr?.message || enquiryErr?.message);
+    } catch (err) {
+      console.error("[razorpay/order] DB insert failed:", err);
       return NextResponse.json(
         { error: "Failed to record order in dashboard." },
         { status: 500 },
@@ -160,14 +155,15 @@ export async function POST(request: Request) {
       orderId: order.id,
       amount: order.amount,
       currency: order.currency,
-      paymentRecordId: paymentRow.id,
-      enquiryId: enquiryRow.id,
+      paymentRecordId,
+      enquiryId,
       planName: plan.name,
       amountInr: plan.price_amount,
     });
   } catch (err) {
+    console.error("[razorpay/order] unexpected error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to create payment order." },
+      { error: "Failed to create payment order." },
       { status: 500 },
     );
   }

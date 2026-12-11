@@ -1,6 +1,5 @@
 import { CONTACT } from "@/lib/contact";
-import { createSupabaseAdminClient, hasSupabaseAdminEnv } from "@/lib/supabase/admin";
-import { createSupabaseServerClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { hasDatabaseEnv, parseJsonField, queryRows } from "@/lib/db";
 import type { BlogPostItem, PricingPlanItem, ServiceItem } from "@/lib/types";
 
 export const DEFAULT_SERVICES: ServiceItem[] = [
@@ -202,10 +201,30 @@ export const DEFAULT_PLANS: PricingPlanItem[] = [
   },
 ];
 
+function toIsoString(value: unknown, fallback?: string): string {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string" && value.trim()) return value;
+  return fallback ?? new Date().toISOString();
+}
+
+function normalizeService(row: Record<string, unknown>): ServiceItem {
+  return {
+    id: String(row.id),
+    number: String(row.number ?? "01"),
+    title: String(row.title ?? ""),
+    description: String(row.description ?? ""),
+    icon_key: String(row.icon_key ?? "globe"),
+    form_value: String(row.form_value ?? ""),
+    discipline: String(row.discipline ?? ""),
+    sort_order: typeof row.sort_order === "number" ? row.sort_order : Number(row.sort_order ?? 0),
+    is_active: row.is_active !== false && row.is_active !== 0,
+  };
+}
+
 function normalizePlan(row: Record<string, unknown>): PricingPlanItem {
-  const rawFeatures = row.features;
-  const features = Array.isArray(rawFeatures)
-    ? rawFeatures.map((item) => String(item))
+  const parsedFeatures = parseJsonField<unknown[]>(row.features, []);
+  const features = Array.isArray(parsedFeatures)
+    ? parsedFeatures.map((item) => String(item))
     : [];
 
   return {
@@ -222,49 +241,49 @@ function normalizePlan(row: Record<string, unknown>): PricingPlanItem {
     featured: Boolean(row.featured),
     tag: row.tag ? String(row.tag) : null,
     allow_pay: Boolean(row.allow_pay),
-    allow_without_pay: row.allow_without_pay !== false,
-    sort_order: typeof row.sort_order === "number" ? row.sort_order : 0,
-    is_active: row.is_active !== false,
+    allow_without_pay: row.allow_without_pay !== false && row.allow_without_pay !== 0,
+    sort_order: typeof row.sort_order === "number" ? row.sort_order : Number(row.sort_order ?? 0),
+    is_active: row.is_active !== false && row.is_active !== 0,
   };
 }
 
 export async function getActiveServices(): Promise<ServiceItem[]> {
-  if (!hasSupabasePublicEnv()) return DEFAULT_SERVICES;
+  if (!hasDatabaseEnv()) return DEFAULT_SERVICES;
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("services")
-      .select("id, number, title, description, icon_key, form_value, discipline, sort_order, is_active")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT id, number, title, description, icon_key, form_value, discipline, sort_order, is_active
+       FROM services
+       WHERE is_active = 1
+       ORDER BY sort_order ASC`,
+    );
 
-    if (error || !data || data.length === 0) {
+    if (!rows || rows.length === 0) {
       return DEFAULT_SERVICES;
     }
 
-    return data as ServiceItem[];
+    return rows.map(normalizeService);
   } catch {
     return DEFAULT_SERVICES;
   }
 }
 
 export async function getActivePlans(): Promise<PricingPlanItem[]> {
-  if (!hasSupabasePublicEnv()) return DEFAULT_PLANS;
+  if (!hasDatabaseEnv()) return DEFAULT_PLANS;
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("pricing_plans")
-      .select("id, number, name, price_amount, price_display, price_note, features, cta, form_value, featured, tag, allow_pay, allow_without_pay, sort_order, is_active")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT id, number, name, price_amount, price_display, price_note, features, cta, form_value, featured, tag, allow_pay, allow_without_pay, sort_order, is_active
+       FROM pricing_plans
+       WHERE is_active = 1
+       ORDER BY sort_order ASC`,
+    );
 
-    if (error || !data || data.length === 0) {
+    if (!rows || rows.length === 0) {
       return DEFAULT_PLANS;
     }
 
-    return data.map((row) => normalizePlan(row as Record<string, unknown>));
+    return rows.map(normalizePlan);
   } catch {
     return DEFAULT_PLANS;
   }
@@ -273,20 +292,17 @@ export async function getActivePlans(): Promise<PricingPlanItem[]> {
 export async function getPlanByIdFromDb(
   planId: string,
 ): Promise<PricingPlanItem | null> {
-  if (!hasSupabaseAdminEnv()) {
+  if (!hasDatabaseEnv()) {
     return DEFAULT_PLANS.find((plan) => plan.id === planId) ?? null;
   }
 
-  const admin = createSupabaseAdminClient();
-  const { data, error } = await admin
-    .from("pricing_plans")
-    .select("*")
-    .eq("id", planId)
-    .eq("is_active", true)
-    .single();
+  const rows = await queryRows<Record<string, unknown>>(
+    `SELECT * FROM pricing_plans WHERE id = ? AND is_active = 1 LIMIT 1`,
+    [planId],
+  );
 
-  if (error || !data) return null;
-  return normalizePlan(data as Record<string, unknown>);
+  if (!rows || rows.length === 0) return null;
+  return normalizePlan(rows[0]);
 }
 
 export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
@@ -447,11 +463,11 @@ export const DEFAULT_BLOG_POSTS: BlogPostItem[] = [
 ];
 
 function normalizeBlog(row: Record<string, unknown>): BlogPostItem {
-  const rawKeywords = row.keywords;
-  const keywords = Array.isArray(rawKeywords)
-    ? rawKeywords.map((item) => String(item).trim()).filter(Boolean)
-    : typeof rawKeywords === "string"
-      ? rawKeywords
+  const parsedKeywords = parseJsonField<unknown>(row.keywords, []);
+  const keywords = Array.isArray(parsedKeywords)
+    ? parsedKeywords.map((item) => String(item).trim()).filter(Boolean)
+    : typeof row.keywords === "string"
+      ? row.keywords
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean)
@@ -469,29 +485,29 @@ function normalizeBlog(row: Record<string, unknown>): BlogPostItem {
     meta_title: row.meta_title ? String(row.meta_title) : null,
     meta_description: row.meta_description ? String(row.meta_description) : null,
     keywords,
-    is_published: row.is_published !== false,
-    published_at: String(row.published_at ?? row.created_at ?? new Date().toISOString()),
-    created_at: String(row.created_at ?? new Date().toISOString()),
-    updated_at: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+    is_published: row.is_published !== false && row.is_published !== 0,
+    published_at: toIsoString(row.published_at ?? row.created_at),
+    created_at: toIsoString(row.created_at),
+    updated_at: toIsoString(row.updated_at ?? row.created_at),
   };
 }
 
 export async function getPublishedBlogs(): Promise<BlogPostItem[]> {
-  if (!hasSupabasePublicEnv()) return DEFAULT_BLOG_POSTS;
+  if (!hasDatabaseEnv()) return DEFAULT_BLOG_POSTS;
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("id, slug, title, excerpt, content, image_url, category, read_time, meta_title, meta_description, keywords, is_published, published_at, created_at, updated_at")
-      .eq("is_published", true)
-      .order("published_at", { ascending: false });
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT id, slug, title, excerpt, content, image_url, category, read_time, meta_title, meta_description, keywords, is_published, published_at, created_at, updated_at
+       FROM blog_posts
+       WHERE is_published = 1
+       ORDER BY published_at DESC`,
+    );
 
-    if (error || !data || data.length === 0) {
+    if (!rows || rows.length === 0) {
       return DEFAULT_BLOG_POSTS;
     }
 
-    return data.map((row) => normalizeBlog(row as Record<string, unknown>));
+    return rows.map(normalizeBlog);
   } catch {
     return DEFAULT_BLOG_POSTS;
   }
@@ -501,24 +517,21 @@ export async function getBlogBySlug(slug: string): Promise<BlogPostItem | null> 
   const cleanSlug = slug.trim().toLowerCase();
   if (!cleanSlug) return null;
 
-  if (!hasSupabasePublicEnv()) {
+  if (!hasDatabaseEnv()) {
     return DEFAULT_BLOG_POSTS.find((post) => post.slug === cleanSlug) ?? null;
   }
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*")
-      .eq("slug", cleanSlug)
-      .eq("is_published", true)
-      .single();
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT * FROM blog_posts WHERE slug = ? AND is_published = 1 LIMIT 1`,
+      [cleanSlug],
+    );
 
-    if (error || !data) {
+    if (!rows || rows.length === 0) {
       return DEFAULT_BLOG_POSTS.find((post) => post.slug === cleanSlug) ?? null;
     }
 
-    return normalizeBlog(data as Record<string, unknown>);
+    return normalizeBlog(rows[0]);
   } catch {
     return DEFAULT_BLOG_POSTS.find((post) => post.slug === cleanSlug) ?? null;
   }
@@ -527,7 +540,7 @@ export async function getBlogBySlug(slug: string): Promise<BlogPostItem | null> 
 export async function getPublishedBlogSlugs(): Promise<
   Array<{ slug: string; updated_at: string; published_at: string }>
 > {
-  if (!hasSupabasePublicEnv()) {
+  if (!hasDatabaseEnv()) {
     return DEFAULT_BLOG_POSTS.map((p) => ({
       slug: p.slug,
       updated_at: p.updated_at,
@@ -536,14 +549,14 @@ export async function getPublishedBlogSlugs(): Promise<
   }
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("slug, updated_at, published_at")
-      .eq("is_published", true)
-      .order("published_at", { ascending: false });
+    const rows = await queryRows<Record<string, unknown>>(
+      `SELECT slug, updated_at, published_at
+       FROM blog_posts
+       WHERE is_published = 1
+       ORDER BY published_at DESC`,
+    );
 
-    if (error || !data || data.length === 0) {
+    if (!rows || rows.length === 0) {
       return DEFAULT_BLOG_POSTS.map((p) => ({
         slug: p.slug,
         updated_at: p.updated_at,
@@ -551,10 +564,10 @@ export async function getPublishedBlogSlugs(): Promise<
       }));
     }
 
-    return data.map((row) => ({
+    return rows.map((row) => ({
       slug: String(row.slug),
-      updated_at: String(row.updated_at ?? row.published_at ?? new Date().toISOString()),
-      published_at: String(row.published_at ?? new Date().toISOString()),
+      updated_at: toIsoString(row.updated_at ?? row.published_at),
+      published_at: toIsoString(row.published_at),
     }));
   } catch {
     return DEFAULT_BLOG_POSTS.map((p) => ({
