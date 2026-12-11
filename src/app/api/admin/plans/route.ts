@@ -25,6 +25,11 @@ function parsePriceAmount(raw: unknown): number | null {
   return Math.round(num);
 }
 
+function parseSortOrder(raw: unknown): number {
+  const num = Number(raw ?? 0);
+  return Number.isFinite(num) ? Math.trunc(num) : 0;
+}
+
 function formatPlanRow(row: Record<string, unknown>) {
   const features = parseJsonField<unknown[]>(row.features, []);
   return {
@@ -57,6 +62,10 @@ export async function POST(request: Request) {
   if (error) return error;
 
   const body = (await request.json()) as Record<string, unknown>;
+  const name = String(body.name ?? "").trim();
+  if (!name) {
+    return NextResponse.json({ error: "Plan name is required." }, { status: 400 });
+  }
   const priceAmount = parsePriceAmount(body.price_amount);
   const priceDisplay =
     String(body.price_display ?? "").trim() ||
@@ -73,7 +82,7 @@ export async function POST(request: Request) {
       [
         id,
         String(body.number ?? "05").trim(),
-        String(body.name ?? "").trim(),
+        name,
         priceAmount,
         priceDisplay,
         String(body.price_note ?? "Starting price").trim(),
@@ -84,7 +93,7 @@ export async function POST(request: Request) {
         body.tag ? String(body.tag).trim() : null,
         allowPay ? 1 : 0,
         body.allow_without_pay !== false ? 1 : 0,
-        Number(body.sort_order ?? 0),
+        parseSortOrder(body.sort_order),
         body.is_active !== false ? 1 : 0,
       ],
     );
@@ -169,7 +178,7 @@ export async function PATCH(request: Request) {
   }
   if (body.sort_order !== undefined) {
     fields.push("sort_order = ?");
-    values.push(Number(body.sort_order));
+    values.push(parseSortOrder(body.sort_order));
   }
   if (body.is_active !== undefined) {
     fields.push("is_active = ?");

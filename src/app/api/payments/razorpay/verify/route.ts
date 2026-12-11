@@ -2,6 +2,17 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { buildWhatsAppEnquiryUrl, formatInr } from "@/lib/catalog";
 import { executeSql, hasDatabaseEnv, queryRows, toMysqlDatetime } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+
+const VERIFY_WINDOW_MS = 10 * 60 * 1000;
+const VERIFY_MAX_REQUESTS = 30;
+
+function safeHexEqual(a: string, b: string): boolean {
+  const aBuf = Buffer.from(a, "utf8");
+  const bBuf = Buffer.from(b, "utf8");
+  if (aBuf.length !== bBuf.length) return false;
+  return crypto.timingSafeEqual(aBuf, bBuf);
+}
 
 interface PaymentRow {
   id: string;
@@ -22,6 +33,18 @@ interface EnquiryRow {
 
 export async function POST(request: Request) {
   try {
+    const rate = checkRateLimit(
+      `razorpay-verify:${getClientIp(request)}`,
+      VERIFY_MAX_REQUESTS,
+      VERIFY_WINDOW_MS,
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification attempts. Please try again shortly." },
+        { status: 429 },
+      );
+    }
+
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keySecret || !hasDatabaseEnv()) {
       return NextResponse.json(
@@ -53,7 +76,7 @@ export async function POST(request: Request) {
       .update(`${orderId}|${paymentId}`)
       .digest("hex");
 
-    if (expectedSignature !== signature) {
+    if (!safeHexEqual(expectedSignature, signature)) {
       await executeSql(
         `UPDATE payments SET status = 'failed' WHERE id = ? AND reference_id = ? AND status <> 'paid'`,
         [paymentRecordId, orderId],

@@ -10,11 +10,17 @@ async function hasTrustedOrigin(): Promise<boolean> {
 
   try {
     const originHost = new URL(origin).host.toLowerCase();
-    const requestHost = (hdrs.get("x-forwarded-host") || hdrs.get("host") || "").toLowerCase();
     const siteHost = process.env.NEXT_PUBLIC_SITE_URL
       ? new URL(process.env.NEXT_PUBLIC_SITE_URL).host.toLowerCase()
       : "";
-    return originHost === requestHost || (Boolean(siteHost) && originHost === siteHost);
+
+    if (siteHost) {
+      const bareSite = siteHost.replace(/^www\./, "");
+      return originHost === bareSite || originHost === `www.${bareSite}`;
+    }
+
+    const requestHost = (hdrs.get("host") || "").toLowerCase();
+    return Boolean(requestHost) && originHost === requestHost;
   } catch {
     return false;
   }

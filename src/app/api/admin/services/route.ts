@@ -11,6 +11,11 @@ function formatServiceRow(row: Record<string, unknown>) {
   };
 }
 
+function parseSortOrder(raw: unknown): number {
+  const num = Number(raw ?? 0);
+  return Number.isFinite(num) ? Math.trunc(num) : 0;
+}
+
 export async function GET() {
   const { error } = await requireAdmin();
   if (error) return error;
@@ -31,6 +36,10 @@ export async function POST(request: Request) {
   if (error) return error;
 
   const body = (await request.json()) as Record<string, unknown>;
+  const title = String(body.title ?? "").trim();
+  if (!title) {
+    return NextResponse.json({ error: "Service title is required." }, { status: 400 });
+  }
   const id = crypto.randomUUID();
 
   try {
@@ -41,12 +50,12 @@ export async function POST(request: Request) {
       [
         id,
         String(body.number ?? "05").trim(),
-        String(body.title ?? "").trim(),
+        title,
         String(body.description ?? "").trim(),
         String(body.icon_key ?? "globe").trim(),
-        String(body.form_value ?? body.title ?? "").trim(),
+        String(body.form_value ?? title).trim(),
         String(body.discipline ?? "").trim(),
-        Number(body.sort_order ?? 0),
+        parseSortOrder(body.sort_order),
         body.is_active !== false ? 1 : 0,
       ],
     );
@@ -102,7 +111,7 @@ export async function PATCH(request: Request) {
   }
   if (body.sort_order !== undefined) {
     fields.push("sort_order = ?");
-    values.push(Number(body.sort_order));
+    values.push(parseSortOrder(body.sort_order));
   }
   if (body.is_active !== undefined) {
     fields.push("is_active = ?");

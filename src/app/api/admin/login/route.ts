@@ -29,6 +29,14 @@ export async function POST(request: Request) {
     const email = String(body.email ?? "").trim();
     const password = String(body.password ?? "");
 
+    if (!email || email.length > 254 || !password || password.length > 256) {
+      recordFailedAttempt(ip, RATE_WINDOW_MS);
+      return NextResponse.json(
+        { error: "Invalid admin email or password." },
+        { status: 401 },
+      );
+    }
+
     if (!verifyAdminCredentials(email, password)) {
       recordFailedAttempt(ip, RATE_WINDOW_MS);
       return NextResponse.json(
