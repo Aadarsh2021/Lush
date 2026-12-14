@@ -115,7 +115,7 @@ export const metadata: Metadata = {
       "A premium website and mobile application development studio in New Delhi. Exceptional websites, e-commerce platforms and custom digital products.",
     images: [
       {
-        url: "/images/architecture.webp",
+        url: "/images/og-logo.png",
         width: 1200,
         height: 630,
         alt: "Lush Software Development — Premium Website & App Development Studio in New Delhi",
@@ -127,7 +127,7 @@ export const metadata: Metadata = {
     title: "Lush Software Development | Premium Digital Studio, New Delhi",
     description:
       "Websites, e-commerce and mobile applications, designed with intent and engineered for performance.",
-    images: ["/images/architecture.webp"],
+    images: ["/images/og-logo.png"],
   },
 };
 
@@ -149,7 +149,7 @@ const jsonLd = {
       name: "Lush Software Development",
       url: SITE_URL,
       logo: `${SITE_URL}/images/lush-logo.png`,
-      image: `${SITE_URL}/images/architecture.webp`,
+      image: `${SITE_URL}/images/og-logo.png`,
       description:
         "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",
       telephone: "+91-79999-99477",
