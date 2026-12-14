@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, JetBrains_Mono, Manrope } from "next/font/google";
 import { getSiteUrl } from "@/lib/site";
+import { HiringPopup } from "@/components/HiringPopup";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -240,6 +241,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <HiringPopup />
         <noscript>
           Lush Software Development — premium website and mobile app development studio, R-254, Greater Kailash-1,
           New Delhi 110048. Call +91 79999 99477.
