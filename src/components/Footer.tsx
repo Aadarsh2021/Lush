@@ -62,7 +62,7 @@ export function Footer() {
             </div>
             <p
               data-reveal
-              className="mt-6 max-w-[30ch] font-display text-[clamp(1.7rem,2.5vw,2.1rem)] leading-[1.35] font-light tracking-[-0.01em] text-ink sm:mt-7 sm:max-w-[32ch]"
+              className="mt-5 max-w-[30ch] font-display text-[clamp(1.15rem,1.45vw,1.38rem)] leading-[1.4] font-light tracking-[-0.01em] text-ink sm:mt-6 sm:max-w-[28ch]"
             >
               A premium digital studio creating exceptional websites, applications and digital experiences.
             </p>
