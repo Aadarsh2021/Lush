@@ -144,6 +144,15 @@ export function Contact({
     () => plans.find((p) => p.id === values.planId) ?? null,
     [plans, values.planId],
   );
+  const formatInrClient = (amount: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  const selectedPlanBaseInr = selectedPlan?.price_amount ?? 0;
+  const selectedPlanGstInr = Math.round(selectedPlanBaseInr * 0.18);
+  const selectedPlanTotalInr = selectedPlanBaseInr + selectedPlanGstInr;
 
   const canPaySelectedPlan = Boolean(
     selectedPlan && selectedPlan.allow_pay && selectedPlan.price_amount && selectedPlan.price_amount > 0,
@@ -546,7 +555,9 @@ export function Contact({
                       {plan.price_display}
                     </p>
                     <p className="text-[11px] font-medium tracking-[0.15em] text-dim/85 uppercase sm:text-[10.5px]">
-                      {plan.price_note}
+                      {plan.price_amount && plan.price_amount > 0
+                        ? `${plan.price_note ? `${plan.price_note} · ` : ""}+ 18% GST`
+                        : plan.price_note}
                     </p>
                   </div>
                 </div>
@@ -1052,6 +1063,25 @@ export function Contact({
                           </button>
                         ) : null}
                       </div>
+
+                      {values.paymentMode === "pay" && canPaySelectedPlan && selectedPlanBaseInr > 0 ? (
+                        <div className="mt-3 rounded-[3px] border border-gold/25 bg-gold/[0.04] px-3.5 py-3 text-[12.5px]">
+                          <div className="flex items-center justify-between text-muted">
+                            <span>Plan Price</span>
+                            <span className="tabular-nums">{formatInrClient(selectedPlanBaseInr)}</span>
+                          </div>
+                          <div className="mt-1 flex items-center justify-between text-muted">
+                            <span>GST (18%)</span>
+                            <span className="tabular-nums">+ {formatInrClient(selectedPlanGstInr)}</span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between border-t border-gold/20 pt-2 font-medium text-ink">
+                            <span>Total Payable</span>
+                            <span className="text-gold tabular-nums">
+                              {formatInrClient(selectedPlanTotalInr)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -1157,7 +1187,7 @@ export function Contact({
                       {status === "submitting"
                         ? "Processing…"
                         : values.paymentMode === "pay" && canPaySelectedPlan
-                          ? `Pay ${selectedPlan?.price_display ?? ""} & Send`
+                          ? `Pay ${formatInrClient(selectedPlanTotalInr)} & Send`
                           : "Send Enquiry"}
                     </span>
                     <span

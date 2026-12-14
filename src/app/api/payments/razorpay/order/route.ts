@@ -96,7 +96,11 @@ export async function POST(request: Request) {
       key_secret: keySecret,
     });
 
-    const amountPaise = plan.price_amount * 100;
+    const baseInr = plan.price_amount;
+    const gstInr = Math.round(baseInr * 0.18);
+    const totalInr = baseInr + gstInr;
+    const amountPaise = totalInr * 100;
+
     const order = await razorpay.orders.create({
       amount: amountPaise,
       currency: "INR",
@@ -104,6 +108,9 @@ export async function POST(request: Request) {
       notes: {
         plan_id: plan.id,
         plan_name: plan.name,
+        base_amount_inr: String(baseInr),
+        gst_18_inr: String(gstInr),
+        total_amount_inr: String(totalInr),
         customer_name: name,
         customer_email: email,
       },
@@ -122,8 +129,8 @@ export async function POST(request: Request) {
             name,
             email,
             phone,
-            `${service} — ${plan.name}`,
-            plan.price_amount,
+            `${service} — ${plan.name} (incl. 18% GST)`,
+            totalInr,
             order.id,
           ],
         ),
@@ -136,7 +143,7 @@ export async function POST(request: Request) {
             email,
             phone,
             service,
-            `${plan.name} (${formatInr(plan.price_amount)}) — Pay Now [Pending]`,
+            `${plan.name} (${formatInr(baseInr)} + 18% GST = ${formatInr(totalInr)}) — Pay Now [Pending]`,
             message,
           ],
         ),
@@ -158,7 +165,9 @@ export async function POST(request: Request) {
       paymentRecordId,
       enquiryId,
       planName: plan.name,
-      amountInr: plan.price_amount,
+      baseAmountInr: baseInr,
+      gstAmountInr: gstInr,
+      amountInr: totalInr,
     });
   } catch (err) {
     console.error("[razorpay/order] unexpected error:", err);

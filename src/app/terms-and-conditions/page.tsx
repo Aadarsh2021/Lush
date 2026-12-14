@@ -15,7 +15,7 @@ const SECTIONS = [
   {
     num: "01",
     title: "Scope of Services",
-    body: "Lush Software Development Pvt. Ltd. provides website design and development, e-commerce solutions, custom web applications, and mobile app development. Starting package prices shown on our website represent baseline scopes; final deliverables, timelines, and pricing are confirmed in writing prior to project kickoff.",
+    body: "Lush Software Development Pvt. Ltd. provides website design and development, e-commerce solutions, custom web applications, and mobile app development. Starting package prices shown on our website represent baseline scopes exclusive of 18% GST (added separately at checkout/invoicing); final deliverables, timelines, and pricing are confirmed in writing prior to project kickoff.",
   },
   {
     num: "02",
