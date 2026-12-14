@@ -235,7 +235,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col gap-3 pt-6 pb-24 text-[12.5px] text-dim sm:flex-row sm:items-center sm:justify-between sm:pr-16 sm:pb-6 sm:text-[12px] xl:pr-0">
-          <p>© {new Date().getFullYear()} Lush Software Development. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {CONTACT.legalName}. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p>Selected work shown as concept studies.</p>
             <span aria-hidden="true" className="hidden size-[3px] rounded-full bg-dim/40 sm:block" />

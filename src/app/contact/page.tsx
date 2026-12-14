@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import { SubpageShell } from "@/components/SubpageShell";
 import { StandaloneContactForm } from "@/components/StandaloneContactForm";
 import { CONTACT } from "@/lib/contact";
@@ -117,6 +117,26 @@ export default function ContactPage() {
               </span>
               <span className="mt-0.5 block text-[14.5px] text-soft">
                 Mon – Sat · 10:00 AM – 7:00 PM IST
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3.5 rounded-[6px] border border-line bg-[#0C0E12] p-5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-gold/25 text-gold">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+            </span>
+            <div>
+              <span className="block text-[10.5px] font-medium tracking-[0.16em] text-dim uppercase">
+                Grievance Officer
+              </span>
+              <span className="mt-0.5 block text-[14.5px] font-medium text-ink">
+                {CONTACT.grievanceOfficer.name} · {CONTACT.grievanceOfficer.designation}
+              </span>
+              <span className="mt-1 block break-all text-[13px] text-soft">
+                {CONTACT.grievanceOfficer.email} · {CONTACT.grievanceOfficer.phone}
+              </span>
+              <span className="mt-1 block text-[12px] text-dim">
+                {CONTACT.legalName} · Acknowledgement within 48 hours, resolution within 1 month.
               </span>
             </div>
           </div>

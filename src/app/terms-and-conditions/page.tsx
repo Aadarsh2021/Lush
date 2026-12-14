@@ -15,7 +15,7 @@ const SECTIONS = [
   {
     num: "01",
     title: "Scope of Services",
-    body: "Lush Software Development provides website design and development, e-commerce solutions, custom web applications, and mobile app development. Starting package prices shown on our website represent baseline scopes; final deliverables, timelines, and pricing are confirmed in writing prior to project kickoff.",
+    body: "Lush Software Development Pvt. Ltd. provides website design and development, e-commerce solutions, custom web applications, and mobile app development. Starting package prices shown on our website represent baseline scopes; final deliverables, timelines, and pricing are confirmed in writing prior to project kickoff.",
   },
   {
     num: "02",
@@ -35,7 +35,7 @@ const SECTIONS = [
   {
     num: "05",
     title: "Limitation of Liability & Governing Law",
-    body: "To the maximum extent permitted by law, Lush Software Development's total liability for any claim shall not exceed the fees paid by the client for the specific project phase. These terms are governed by the laws of India, with jurisdiction in New Delhi.",
+    body: "To the maximum extent permitted by law, Lush Software Development Pvt. Ltd.'s total liability for any claim shall not exceed the fees paid by the client for the specific project phase. These terms are governed by the laws of India, with jurisdiction in New Delhi.",
   },
 ];
 

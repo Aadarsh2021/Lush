@@ -1,8 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Loader2, MessageCircle, Send } from "lucide-react";
-import { SERVICES } from "@/lib/contact";
+import { CONTACT, SERVICES } from "@/lib/contact";
+
+function safeWhatsappUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (
+      parsed.protocol !== "https:" ||
+      (parsed.hostname !== "wa.me" && parsed.hostname !== "api.whatsapp.com")
+    ) {
+      return null;
+    }
+    return `https://${parsed.hostname}${parsed.pathname}${parsed.search}`;
+  } catch {
+    return null;
+  }
+}
 
 export function StandaloneContactForm() {
   const [name, setName] = useState("");
@@ -10,12 +26,18 @@ export function StandaloneContactForm() {
   const [phone, setPhone] = useState("");
   const [service, setService] = useState<string>(SERVICES[0]);
   const [message, setMessage] = useState("");
+  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [feedback, setFeedback] = useState("");
   const [whatsappUrl, setWhatsappUrl] = useState("");
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!consent) {
+      setStatus("error");
+      setFeedback("Please accept the Privacy Policy consent checkbox before submitting.");
+      return;
+    }
     setStatus("submitting");
     setFeedback("");
 
@@ -42,8 +64,11 @@ export function StandaloneContactForm() {
       }
 
       if (data.whatsappUrl) {
-        setWhatsappUrl(data.whatsappUrl);
-        window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
+        const safeUrl = safeWhatsappUrl(data.whatsappUrl);
+        if (safeUrl) {
+          setWhatsappUrl(safeUrl);
+          window.open(safeUrl, "_blank", "noopener,noreferrer");
+        }
       }
 
       setStatus("success");
@@ -51,6 +76,7 @@ export function StandaloneContactForm() {
       setEmail("");
       setPhone("");
       setMessage("");
+      setConsent(false);
     } catch (err) {
       setStatus("error");
       setFeedback(
@@ -182,6 +208,26 @@ export function StandaloneContactForm() {
           placeholder="Tell us about your project goals, timeline, and any specific requirements (minimum 20 characters)..."
           className="mt-2 w-full rounded-[3px] border border-line bg-[#08090B] px-4 py-3 text-[15px] text-ink placeholder:text-dim/60 focus:border-gold focus:outline-none"
         />
+      </div>
+
+      <div className="flex items-start gap-3">
+        <input
+          id="contact-consent"
+          type="checkbox"
+          required
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-1 size-4 shrink-0 cursor-pointer accent-[#D8B875]"
+        />
+        <label htmlFor="contact-consent" className="cursor-pointer text-[13px] leading-[1.6] text-muted">
+          I consent to{" "}
+          <span className="text-ink">{CONTACT.legalName}</span> collecting my name, email, phone, and
+          project details to respond to this enquiry in accordance with the{" "}
+          <Link href="/privacy-policy" className="text-gold underline underline-offset-4 hover:text-gold-bright">
+            Privacy Policy
+          </Link>
+          .
+        </label>
       </div>
 
       {status === "error" && feedback ? (

@@ -63,6 +63,7 @@ type FormValues = {
   paymentMode: PaymentMode;
   message: string;
   company: string;
+  consent: boolean;
 };
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -77,6 +78,7 @@ const EMPTY_VALUES: FormValues = {
   paymentMode: "without_pay",
   message: "",
   company: "",
+  consent: false,
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -93,6 +95,9 @@ function validate(values: FormValues): FormErrors {
   if (!values.service) errors.service = "Please select the service you need.";
   if (values.message.trim().length < 20) {
     errors.message = "Please share a little more detail (at least 20 characters).";
+  }
+  if (!values.consent) {
+    errors.consent = "Please accept the Privacy Policy consent before continuing.";
   }
   return errors;
 }
@@ -206,7 +211,7 @@ export function Contact({
     };
   }, [plans]);
 
-  const update = (field: keyof FormValues, value: string) => {
+  const update = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
     setValues((current) => {
       const next = { ...current, [field]: value };
       if (field === "planId") {
@@ -1093,6 +1098,37 @@ export function Contact({
                     onChange={(event) => update("company", event.target.value)}
                   />
                   <input type="checkbox" name="botcheck" tabIndex={-1} defaultChecked={false} />
+                </div>
+
+                <div className="mt-5">
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      id="consent"
+                      name="consent"
+                      type="checkbox"
+                      checked={values.consent}
+                      onChange={(event) => update("consent", event.target.checked)}
+                      onBlur={() => setTouched((current) => ({ ...current, consent: true }))}
+                      aria-invalid={Boolean(showError("consent"))}
+                      aria-describedby={showError("consent") ? "consent-error" : undefined}
+                      className="mt-1 size-4 shrink-0 cursor-pointer accent-[#D8B875]"
+                    />
+                    <span className="text-[12.5px] leading-[1.6] text-muted">
+                      I consent to{" "}
+                      <span className="text-ink">{CONTACT.legalName}</span> collecting my contact
+                      and project details to respond to this enquiry or booking as described in the{" "}
+                      <a
+                        href="/privacy-policy"
+                        className="text-gold underline underline-offset-4 hover:text-gold-bright"
+                      >
+                        Privacy Policy
+                      </a>
+                      .
+                    </span>
+                  </label>
+                  {showError("consent") ? (
+                    <FieldError id="consent-error" message={showError("consent")} />
+                  ) : null}
                 </div>
 
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

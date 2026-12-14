@@ -15,7 +15,7 @@ const SECTIONS = [
   {
     num: "01",
     title: "Information We Collect",
-    body: "When you submit a project enquiry or initiate a booking on our website, we collect only the details you voluntarily provide: your full name, email address, phone/WhatsApp number, selected service or plan, and project description.",
+    body: "When you submit a project enquiry or initiate a booking on our website, Lush Software Development Pvt. Ltd. collects only the minimum details needed to respond: your full name, email address, phone/WhatsApp number, selected service or plan, and project description.",
   },
   {
     num: "02",
@@ -24,18 +24,23 @@ const SECTIONS = [
   },
   {
     num: "03",
-    title: "Payments & Security",
-    body: "Online payments are processed securely through Razorpay. Lush Software Development does not store your credit card, debit card, net-banking, or UPI credentials on our servers. Enquiry and payment status records are stored securely with access restricted to authorized studio administrators.",
+    title: "Third-Party Services & Data Sharing",
+    body: "We do not run third-party advertising pixels or behavioural tracking scripts. Limited technical or transactional data is processed only by essential service providers: Razorpay (online payment checkout and verification), Hostinger MySQL (secure enquiry and booking storage), Cloudinary (blog cover image hosting), and Google Fonts (typography rendering). Lush Software Development Pvt. Ltd. does not store card, net-banking, or UPI credentials on our servers.",
   },
   {
     num: "04",
-    title: "Cookies & Analytics",
-    body: "We use essential HTTP-only cookies only where required for secure studio administration. Public browsing does not require user accounts or intrusive tracking cookies.",
+    title: "Cookies & Essential Storage",
+    body: "We use essential HTTP-only cookies strictly where required for secure studio administration. Public browsing does not require user accounts, and we do not place non-essential marketing or analytics cookies.",
   },
   {
     num: "05",
-    title: "Data Retention & Your Rights",
-    body: "You may request access to, correction of, or deletion of your enquiry records at any time by contacting our studio directly via email or phone.",
+    title: "Data Retention & Your Rights (DPDP Act 2023)",
+    body: "Enquiry and booking records are retained for up to 24 months or as required under applicable Indian contract and tax laws. In accordance with the Digital Personal Data Protection Act, 2023 and IT (SPDI) Rules, 2011, you may request access to, correction of, withdrawal of consent, or deletion of your personal data at any time by contacting our Grievance Officer.",
+  },
+  {
+    num: "06",
+    title: "Grievance Officer",
+    body: "In accordance with the Information Technology (SPDI) Rules, 2011 and Consumer Protection (E-Commerce) Rules, 2020, grievances are acknowledged within 48 hours and resolved within 1 month. Grievance Officer: Divyam Juneja (Grievance Officer) · Email: info@lushsoftwaredevelopment.com · Phone: +91 79999 99477 · Address: R-254, Greater Kailash-1, New Delhi — 110048, India.",
   },
 ];
 
@@ -44,7 +49,7 @@ export default function PrivacyPolicyPage() {
     <SubpageShell
       eyebrow="Legal · Privacy"
       title="Privacy Policy"
-      subtitle="Lush Software Development, Greater Kailash-1, New Delhi — transparent handling of your enquiry and booking data."
+      subtitle="Lush Software Development Pvt. Ltd., Greater Kailash-1, New Delhi — transparent handling of your enquiry and booking data."
       wide
     >
       <div className="grid gap-10 lg:grid-cols-12">
@@ -62,15 +67,18 @@ export default function PrivacyPolicyPage() {
             </p>
             <div className="border-t border-line pt-4 text-[13px] text-soft">
               <p className="text-[10.5px] font-medium tracking-[0.16em] text-dim uppercase">
-                Privacy Contact
+                Grievance Officer
               </p>
+              <p className="mt-1.5 font-medium text-ink">{CONTACT.grievanceOfficer.name}</p>
+              <p className="text-[12.5px] text-muted">{CONTACT.grievanceOfficer.designation}</p>
               <a
                 href={CONTACT.emailHref}
                 className="mt-1.5 inline-flex items-center gap-2 break-all text-gold hover:text-gold-bright"
               >
                 <Mail className="size-3.5 shrink-0" aria-hidden="true" />
-                {CONTACT.email}
+                {CONTACT.grievanceOfficer.email}
               </a>
+              <p className="mt-1 text-[12.5px] text-soft">{CONTACT.grievanceOfficer.phone}</p>
             </div>
             <div className="border-t border-line pt-4">
               <Link

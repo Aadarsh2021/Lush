@@ -39,7 +39,7 @@ export default function RefundPolicyPage() {
     <SubpageShell
       eyebrow="Legal · Refunds"
       title="Refund &amp; Cancellation Policy"
-      subtitle="Clear and transparent terms for online bookings and project milestones."
+      subtitle="Clear and transparent terms for online bookings and project milestones with Lush Software Development Pvt. Ltd."
       wide
     >
       <div className="grid gap-10 lg:grid-cols-12">
