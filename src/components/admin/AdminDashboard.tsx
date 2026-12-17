@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -143,6 +144,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryItem | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentItem | null>(null);
+  const [confirmModal, setConfirmModal] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "danger" | "default";
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [enquiriesPage, setEnquiriesPage] = useState(1);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [servicesPage, setServicesPage] = useState(1);
@@ -192,6 +201,27 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const notify = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(""), 3000);
+  };
+
+  const requestConfirm = (options: {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    tone?: "danger" | "default";
+    onConfirm: () => Promise<void> | void;
+  }) => {
+    setConfirmModal(options);
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmModal || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      await confirmModal.onConfirm();
+      setConfirmModal(null);
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
   const loadAll = useCallback(async (silent = false) => {
@@ -245,13 +275,17 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (confirmModal) {
+          if (!confirmBusy) setConfirmModal(null);
+          return;
+        }
         setSelectedEnquiry(null);
         setSelectedPayment(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [confirmModal, confirmBusy]);
 
   const signOut = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -370,8 +404,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
-  const createService = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createService = async () => {
     if (!newService.title.trim()) return;
     setSavingId("new-service");
     try {
@@ -475,8 +508,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
-  const createPlan = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createPlan = async () => {
     if (!newPlan.name.trim()) return;
     setSavingId("new-plan");
     try {
@@ -542,8 +574,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
-  const createBlog = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const createBlog = async () => {
     setSavingId("new-blog");
     try {
       const res = await fetch("/api/admin/blogs", {
@@ -853,7 +884,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
           </Link>
           <button
             type="button"
-            onClick={signOut}
+            onClick={() =>
+              requestConfirm({
+                title: "Sign out of Admin?",
+                description:
+                  "You will be logged out of the admin dashboard and redirected to the login page.",
+                confirmLabel: "Sign out",
+                tone: "danger",
+                onConfirm: signOut,
+              })
+            }
             title="Sign out"
             className={cn(
               "flex w-full items-center rounded-[4px] border border-line py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]",
@@ -1138,9 +1178,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                                 <select
                                   value={item.status}
                                   disabled={savingId === item.id}
-                                  onChange={(e) =>
-                                    updateEnquiryStatus(item.id, e.target.value as EnquiryStatus)
-                                  }
+                                  onChange={(e) => {
+                                    const nextStatus = e.target.value as EnquiryStatus;
+                                    if (nextStatus === item.status) return;
+                                    requestConfirm({
+                                      title: "Update Enquiry Status?",
+                                      description: `Change status for ${item.full_name} from "${item.status}" to "${nextStatus}"?`,
+                                      confirmLabel: "Update Status",
+                                      onConfirm: () => updateEnquiryStatus(item.id, nextStatus),
+                                    });
+                                  }}
                                   className="field min-w-[140px] py-2 text-sm"
                                 >
                                   <option value="new">New</option>
@@ -1160,7 +1207,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
                                 <button
                                   type="button"
-                                  onClick={() => deleteEnquiry(item.id)}
+                                  onClick={() =>
+                                    requestConfirm({
+                                      title: "Delete Enquiry?",
+                                      description: `Permanently delete enquiry from ${item.full_name} (${item.email})? This cannot be undone.`,
+                                      confirmLabel: "Delete Enquiry",
+                                      tone: "danger",
+                                      onConfirm: () => deleteEnquiry(item.id),
+                                    })
+                                  }
                                   disabled={savingId === item.id}
                                   aria-label="Delete enquiry"
                                   className="rounded-full border border-line p-2.5 text-dim transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
@@ -1373,7 +1428,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
                         <button
                           type="button"
-                          onClick={() => deletePayment(p.id)}
+                          onClick={() =>
+                            requestConfirm({
+                              title: "Delete Payment Record?",
+                              description: `Permanently delete payment record for ${p.client_name} (₹${p.amount_inr})? This cannot be undone.`,
+                              confirmLabel: "Delete Payment",
+                              tone: "danger",
+                              onConfirm: () => deletePayment(p.id),
+                            })
+                          }
                           disabled={savingId === p.id}
                           aria-label="Delete payment"
                           className="rounded-full border border-line p-2.5 text-dim transition-colors hover:border-[#6E4340] hover:text-[#E0A79F] disabled:opacity-50"
@@ -1413,7 +1476,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
             {showNewService ? (
               <form
-                onSubmit={createService}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newService.title.trim()) return;
+                  requestConfirm({
+                    title: "Add New Service?",
+                    description: `Publish "${newService.title.trim()}" to the live website services section?`,
+                    confirmLabel: "Add Service",
+                    onConfirm: createService,
+                  });
+                }}
                 className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
               >
                 <h3 className="font-display text-xl font-light text-gold">Add New Service</h3>
@@ -1504,7 +1576,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => reorderService(index, -1)}
+                          onClick={() =>
+                            requestConfirm({
+                              title: "Reorder Service?",
+                              description: `Move "${service.title}" up in the services list on the live site?`,
+                              confirmLabel: "Move Up",
+                              onConfirm: () => reorderService(index, -1),
+                            })
+                          }
                           disabled={index === 0 || savingId === service.id}
                           aria-label="Move up"
                           className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
@@ -1513,7 +1592,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => reorderService(index, 1)}
+                          onClick={() =>
+                            requestConfirm({
+                              title: "Reorder Service?",
+                              description: `Move "${service.title}" down in the services list on the live site?`,
+                              confirmLabel: "Move Down",
+                              onConfirm: () => reorderService(index, 1),
+                            })
+                          }
                           disabled={index === services.length - 1 || savingId === service.id}
                           aria-label="Move down"
                           className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
@@ -1665,7 +1751,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         <div className="mt-4 flex items-center justify-end gap-3">
                           <button
                             type="button"
-                            onClick={() => deleteService(service.id)}
+                            onClick={() =>
+                              requestConfirm({
+                                title: "Delete Service?",
+                                description: `Permanently remove "${service.title}" from the live website? This cannot be undone.`,
+                                confirmLabel: "Delete Service",
+                                tone: "danger",
+                                onConfirm: () => deleteService(service.id),
+                              })
+                            }
                             disabled={savingId === service.id}
                             className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
                           >
@@ -1674,7 +1768,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => saveService(service)}
+                            onClick={() =>
+                              requestConfirm({
+                                title: "Save Service Changes?",
+                                description: `Update "${service.title}" on the live website?`,
+                                confirmLabel: "Save Service",
+                                onConfirm: () => saveService(service),
+                              })
+                            }
                             disabled={savingId === service.id}
                             className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
                           >
@@ -1719,7 +1820,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
             {showNewPlan ? (
               <form
-                onSubmit={createPlan}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newPlan.name.trim()) return;
+                  requestConfirm({
+                    title: "Add New Pricing Plan?",
+                    description: `Publish "${newPlan.name.trim()}" to the live website pricing section?`,
+                    confirmLabel: "Add Plan",
+                    onConfirm: createPlan,
+                  });
+                }}
                 className="rounded-[4px] border border-gold/30 bg-[#101216] p-5"
               >
                 <h3 className="font-display text-xl font-light text-gold">Add New Pricing Plan</h3>
@@ -1814,7 +1924,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => reorderPlan(index, -1)}
+                          onClick={() =>
+                            requestConfirm({
+                              title: "Reorder Pricing Plan?",
+                              description: `Move "${plan.name}" up in the pricing section on the live site?`,
+                              confirmLabel: "Move Up",
+                              onConfirm: () => reorderPlan(index, -1),
+                            })
+                          }
                           disabled={index === 0 || savingId === plan.id}
                           aria-label="Move up"
                           className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
@@ -1823,7 +1940,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => reorderPlan(index, 1)}
+                          onClick={() =>
+                            requestConfirm({
+                              title: "Reorder Pricing Plan?",
+                              description: `Move "${plan.name}" down in the pricing section on the live site?`,
+                              confirmLabel: "Move Down",
+                              onConfirm: () => reorderPlan(index, 1),
+                            })
+                          }
                           disabled={index === plans.length - 1 || savingId === plan.id}
                           aria-label="Move down"
                           className="rounded-full border border-line p-2 text-muted hover:border-gold/40 hover:text-gold disabled:opacity-30"
@@ -2069,7 +2193,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                         <div className="mt-4 flex items-center justify-end gap-3">
                           <button
                             type="button"
-                            onClick={() => deletePlan(plan.id)}
+                            onClick={() =>
+                              requestConfirm({
+                                title: "Delete Pricing Plan?",
+                                description: `Permanently remove "${plan.name}" from the live website? This cannot be undone.`,
+                                confirmLabel: "Delete Plan",
+                                tone: "danger",
+                                onConfirm: () => deletePlan(plan.id),
+                              })
+                            }
                             disabled={savingId === plan.id}
                             className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
                           >
@@ -2078,7 +2210,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => savePlan(plan)}
+                            onClick={() =>
+                              requestConfirm({
+                                title: "Save Plan Changes?",
+                                description: `Update "${plan.name}" on the live website?`,
+                                confirmLabel: "Save Plan",
+                                onConfirm: () => savePlan(plan),
+                              })
+                            }
                             disabled={savingId === plan.id}
                             className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
                           >
@@ -2123,7 +2262,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
             {showNewBlog ? (
               <form
-                onSubmit={createBlog}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  requestConfirm({
+                    title: newBlog.is_published ? "Publish Blog Post?" : "Save Blog Draft?",
+                    description: `${newBlog.is_published ? "Publish" : "Save draft"} "${newBlog.title.trim() || "Untitled post"}" and sync sitemap?`,
+                    confirmLabel: newBlog.is_published ? "Publish Blog" : "Save Draft",
+                    onConfirm: createBlog,
+                  });
+                }}
                 className="space-y-4 rounded-[4px] border border-gold/30 bg-[#101216] p-5"
               >
                 <h3 className="font-display text-xl font-light text-gold">Create SEO Blog Post</h3>
@@ -2507,7 +2654,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => deleteBlog(blog.id)}
+                              onClick={() =>
+                                requestConfirm({
+                                  title: "Delete Blog Post?",
+                                  description: `Permanently delete "${blog.title}"? This cannot be undone.`,
+                                  confirmLabel: "Delete Blog",
+                                  tone: "danger",
+                                  onConfirm: () => deleteBlog(blog.id),
+                                })
+                              }
                               disabled={savingId === blog.id}
                               className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs text-muted hover:border-[#6E4340] hover:text-[#E0A79F]"
                             >
@@ -2516,7 +2671,14 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => saveBlog(blog)}
+                              onClick={() =>
+                                requestConfirm({
+                                  title: "Save Blog Changes?",
+                                  description: `Update "${blog.title}" and sync live site & sitemap?`,
+                                  confirmLabel: "Save Blog",
+                                  onConfirm: () => saveBlog(blog),
+                                })
+                              }
                               disabled={savingId === blog.id}
                               className="inline-flex items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-medium text-[#0A0B0D] hover:bg-gold-bright"
                             >
@@ -2685,9 +2847,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 <select
                   value={selectedEnquiry.status}
                   disabled={savingId === selectedEnquiry.id}
-                  onChange={(e) =>
-                    updateEnquiryStatus(selectedEnquiry.id, e.target.value as EnquiryStatus)
-                  }
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as EnquiryStatus;
+                    if (nextStatus === selectedEnquiry.status) return;
+                    requestConfirm({
+                      title: "Update Enquiry Status?",
+                      description: `Change status for ${selectedEnquiry.full_name} from "${selectedEnquiry.status}" to "${nextStatus}"?`,
+                      confirmLabel: "Update Status",
+                      onConfirm: () => updateEnquiryStatus(selectedEnquiry.id, nextStatus),
+                    });
+                  }}
                   className="field min-w-[160px] py-2 text-base"
                 >
                   <option value="new">New</option>
@@ -2709,7 +2878,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
 
               <button
                 type="button"
-                onClick={() => deleteEnquiry(selectedEnquiry.id)}
+                onClick={() =>
+                  requestConfirm({
+                    title: "Delete Enquiry?",
+                    description: `Permanently delete enquiry from ${selectedEnquiry.full_name} (${selectedEnquiry.email})? This cannot be undone.`,
+                    confirmLabel: "Delete Enquiry",
+                    tone: "danger",
+                    onConfirm: () => deleteEnquiry(selectedEnquiry.id),
+                  })
+                }
                 disabled={savingId === selectedEnquiry.id}
                 className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F]"
               >
@@ -2820,7 +2997,15 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => deletePayment(selectedPayment.id)}
+                  onClick={() =>
+                    requestConfirm({
+                      title: "Delete Payment Record?",
+                      description: `Permanently delete payment record for ${selectedPayment.client_name} (₹${selectedPayment.amount_inr})? This cannot be undone.`,
+                      confirmLabel: "Delete Payment",
+                      tone: "danger",
+                      onConfirm: () => deletePayment(selectedPayment.id),
+                    })
+                  }
                   disabled={savingId === selectedPayment.id}
                   className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F] disabled:opacity-50"
                 >
@@ -2835,6 +3020,73 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                   Close
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ADMIN ACTION CONFIRMATION MODAL */}
+      {confirmModal ? (
+        <div
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-confirm-title"
+          onClick={() => {
+            if (!confirmBusy) setConfirmModal(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[8px] border border-line bg-[#141414] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3.5">
+              <div
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-full border",
+                  confirmModal.tone === "danger"
+                    ? "border-[#6E4340] bg-[#1E1414] text-[#E0A79F]"
+                    : "border-gold/40 bg-gold/10 text-gold",
+                )}
+              >
+                <AlertTriangle className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="admin-confirm-title"
+                  className="font-display text-xl text-ink"
+                >
+                  {confirmModal.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-soft">
+                  {confirmModal.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-4">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(null)}
+                disabled={confirmBusy}
+                className="rounded-full border border-line px-5 py-2 text-sm text-soft transition-colors hover:border-gold/50 hover:text-ink disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmAction}
+                disabled={confirmBusy}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors disabled:opacity-50",
+                  confirmModal.tone === "danger"
+                    ? "border border-[#8B4D49] bg-[#3B1E1D] text-[#F4C4BD] hover:bg-[#4E2725]"
+                    : "bg-gold text-[#0A0B0D] hover:bg-gold-bright",
+                )}
+              >
+                {confirmBusy ? <Loader2 className="size-4 animate-spin" /> : null}
+                {confirmModal.confirmLabel}
+              </button>
             </div>
           </div>
         </div>
