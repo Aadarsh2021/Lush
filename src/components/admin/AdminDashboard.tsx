@@ -295,6 +295,26 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
     }
   };
 
+  const deletePayment = async (id: string) => {
+    setSavingId(id);
+    try {
+      const res = await fetch(
+        `/api/admin/enquiries?type=payment&id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        },
+      );
+      if (!res.ok) throw new Error("Failed to delete payment");
+      setPayments((prev) => prev.filter((p) => p.id !== id));
+      setSelectedPayment((prev) => (prev && prev.id === id ? null : prev));
+      notify("Payment deleted.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const saveService = async (service: ServiceItem) => {
     setSavingId(service.id);
     try {
@@ -1350,6 +1370,16 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                           <MessageCircle className="size-4" />
                           WhatsApp
                         </a>
+
+                        <button
+                          type="button"
+                          onClick={() => deletePayment(p.id)}
+                          disabled={savingId === p.id}
+                          aria-label="Delete payment"
+                          className="rounded-full border border-line p-2.5 text-dim transition-colors hover:border-[#6E4340] hover:text-[#E0A79F] disabled:opacity-50"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -2787,13 +2817,24 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
                 <MessageCircle className="size-4" />
                 Message on WhatsApp
               </a>
-              <button
-                type="button"
-                onClick={() => setSelectedPayment(null)}
-                className="rounded-full border border-line px-5 py-2.5 text-sm text-soft hover:border-gold/50 hover:text-ink"
-              >
-                Close
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => deletePayment(selectedPayment.id)}
+                  disabled={savingId === selectedPayment.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2.5 text-sm text-muted transition-colors hover:border-[#6E4340] hover:text-[#E0A79F] disabled:opacity-50"
+                >
+                  <Trash2 className="size-4" />
+                  Delete Payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPayment(null)}
+                  className="rounded-full border border-line px-5 py-2.5 text-sm text-soft hover:border-gold/50 hover:text-ink"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

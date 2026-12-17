@@ -56,15 +56,27 @@ export async function DELETE(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
+  const type = searchParams.get("type") === "payment" ? "payment" : "enquiry";
   if (!id) {
-    return NextResponse.json({ error: "Enquiry id is required." }, { status: 400 });
+    return NextResponse.json(
+      { error: `${type === "payment" ? "Payment" : "Enquiry"} id is required.` },
+      { status: 400 },
+    );
   }
 
   try {
-    await executeSql(`DELETE FROM enquiries WHERE id = ?`, [id]);
+    await executeSql(
+      type === "payment"
+        ? `DELETE FROM payments WHERE id = ?`
+        : `DELETE FROM enquiries WHERE id = ?`,
+      [id],
+    );
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[admin/enquiries DELETE] DB error:", err);
-    return NextResponse.json({ error: "Failed to delete enquiry." }, { status: 500 });
+    return NextResponse.json(
+      { error: `Failed to delete ${type}.` },
+      { status: 500 },
+    );
   }
 }
