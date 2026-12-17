@@ -33,6 +33,21 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "lushsoftwaredevelopment.com",
+          },
+        ],
+        destination: "https://www.lushsoftwaredevelopment.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
