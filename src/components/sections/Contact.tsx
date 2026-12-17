@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   ArrowUpRight,
   Check,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   Phone,
   Send,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { useReveals } from "@/lib/motion";
 import { lenisScrollTo } from "@/lib/lenis";
@@ -131,6 +133,15 @@ export function Contact({
   const [successName, setSuccessName] = useState("");
   const [successPaid, setSuccessPaid] = useState(false);
   const [lastWhatsappUrl, setLastWhatsappUrl] = useState("");
+  const [paymentModal, setPaymentModal] = useState<{
+    state: "verifying" | "success" | "failed";
+    title: string;
+    message: string;
+    planName?: string;
+    amountLabel?: string;
+    paymentId?: string;
+    whatsappUrl?: string;
+  } | null>(null);
 
   const errors = useMemo(() => validate(values), [values]);
 
@@ -377,14 +388,19 @@ export function Contact({
       const customerName = values.name.trim();
       const customerEmail = values.email.trim();
       const customerPhone = values.phone.trim();
+      const planLabel = orderData.planName || values.service;
+      const amountLabel = orderData.amount
+        ? formatInrClient(Math.round(orderData.amount / 100))
+        : undefined;
 
       const rzp = new window.Razorpay({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency ?? "INR",
         name: "Lush Software Development",
-        description: orderData.planName || values.service,
+        description: planLabel,
         order_id: orderData.orderId,
+        redirect: false,
         prefill: {
           name: customerName,
           email: customerEmail,
@@ -394,6 +410,9 @@ export function Contact({
           color: "#D8B875",
         },
         modal: {
+          backdropclose: false,
+          escape: true,
+          confirm_close: true,
           ondismiss: () => {
             setStatus("idle");
           },
@@ -403,6 +422,14 @@ export function Contact({
           razorpay_payment_id?: string;
           razorpay_signature?: string;
         }) => {
+          setPaymentModal({
+            state: "verifying",
+            title: "Verifying Payment",
+            message: "Please wait while we confirm your payment with Razorpay.",
+            planName: planLabel,
+            amountLabel,
+            paymentId: rzpResponse.razorpay_payment_id,
+          });
           try {
             const verifyRes = await fetch("/api/payments/razorpay/verify", {
               method: "POST",
@@ -424,33 +451,55 @@ export function Contact({
               throw new Error(verifyData?.error || "Payment verification failed.");
             }
 
-            if (verifyData.whatsappUrl) {
-              openWhatsapp(verifyData.whatsappUrl);
-            }
-
+            setLastWhatsappUrl(verifyData.whatsappUrl ?? "");
             setSuccessName(customerName.split(" ")[0] || "there");
             setSuccessPaid(true);
             setStatus("success");
             setValues(EMPTY_VALUES);
             setTouched({});
             setSubmitted(false);
+            setPaymentModal({
+              state: "success",
+              title: "Payment Successful",
+              message:
+                "Thank you! Your payment is confirmed and your project booking has been saved.",
+              planName: planLabel,
+              amountLabel,
+              paymentId: rzpResponse.razorpay_payment_id,
+              whatsappUrl: verifyData.whatsappUrl,
+            });
           } catch (verifyErr) {
-            setStatus("error");
-            setFeedback(
+            const msg =
               verifyErr instanceof Error
                 ? verifyErr.message
-                : "Payment verification failed. Please contact us on WhatsApp.",
-            );
+                : "Payment verification failed. Please contact us on WhatsApp.";
+            setStatus("error");
+            setFeedback(msg);
+            setPaymentModal({
+              state: "failed",
+              title: "Payment Verification Failed",
+              message: msg,
+              planName: planLabel,
+              amountLabel,
+              paymentId: rzpResponse.razorpay_payment_id,
+            });
           }
         },
       });
 
       rzp.on("payment.failed", (resp) => {
-        setStatus("error");
-        setFeedback(
+        const msg =
           resp?.error?.description ||
-            "Payment failed. You can retry or choose Without Pay enquiry.",
-        );
+          "Payment failed. You can retry or choose Without Pay enquiry.";
+        setStatus("error");
+        setFeedback(msg);
+        setPaymentModal({
+          state: "failed",
+          title: "Payment Failed",
+          message: msg,
+          planName: planLabel,
+          amountLabel,
+        });
       });
 
       rzp.open();
@@ -1228,6 +1277,125 @@ export function Contact({
           </div>
         </div>
       </div>
+
+      {paymentModal ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-status-title"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-md rounded-[4px] border border-line bg-[#101217] p-6 shadow-2xl">
+            {paymentModal.state !== "verifying" ? (
+              <button
+                type="button"
+                onClick={() => setPaymentModal(null)}
+                aria-label="Close payment status"
+                className="absolute top-3.5 right-3.5 flex size-8 items-center justify-center rounded-full text-dim transition-colors hover:bg-white/5 hover:text-ivory"
+              >
+                <X className="size-4" />
+              </button>
+            ) : null}
+
+            <div className="flex flex-col items-center text-center">
+              <div
+                className={cn(
+                  "mb-4 flex size-12 items-center justify-center rounded-full border",
+                  paymentModal.state === "success"
+                    ? "border-[#3F6353] bg-[#121C17] text-[#9ECDB5]"
+                    : paymentModal.state === "failed"
+                      ? "border-[#6E4340] bg-[#1B1211] text-[#E0A79F]"
+                      : "border-gold/40 bg-gold/10 text-gold",
+                )}
+              >
+                {paymentModal.state === "verifying" ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : paymentModal.state === "success" ? (
+                  <CheckCircle2 className="size-6" />
+                ) : (
+                  <AlertCircle className="size-6" />
+                )}
+              </div>
+
+              <h3
+                id="payment-status-title"
+                className="font-display text-[22px] font-medium text-ivory"
+              >
+                {paymentModal.title}
+              </h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-dim">
+                {paymentModal.message}
+              </p>
+
+              {(paymentModal.planName || paymentModal.amountLabel || paymentModal.paymentId) ? (
+                <div className="mt-4 w-full space-y-1.5 rounded-[3px] border border-line bg-[#0B0D11] p-3 text-left text-[12px]">
+                  {paymentModal.planName ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-dim">Plan</span>
+                      <span className="font-medium text-ivory">{paymentModal.planName}</span>
+                    </div>
+                  ) : null}
+                  {paymentModal.amountLabel ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-dim">Amount (incl. GST)</span>
+                      <span className="font-medium text-gold">{paymentModal.amountLabel}</span>
+                    </div>
+                  ) : null}
+                  {paymentModal.paymentId ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-dim">Payment ID</span>
+                      <span className="font-mono text-[11px] text-soft">
+                        {paymentModal.paymentId}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {paymentModal.state !== "verifying" ? (
+                <div className="mt-5 flex w-full flex-col gap-2.5 sm:flex-row">
+                  {paymentModal.state === "success" && paymentModal.whatsappUrl ? (
+                    <a
+                      href={paymentModal.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-[3px] bg-gold px-4 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-[#090A0D] uppercase transition-colors hover:bg-[#E5C88B]"
+                    >
+                      <MessageCircle className="size-3.5" />
+                      Continue on WhatsApp
+                    </a>
+                  ) : null}
+
+                  {paymentModal.state === "failed" ? (
+                    <a
+                      href={CONTACT.whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-[3px] border border-line bg-[#161920] px-4 py-2.5 text-[11px] font-medium tracking-[0.14em] text-ivory uppercase transition-colors hover:border-gold/50"
+                    >
+                      <MessageCircle className="size-3.5" />
+                      WhatsApp Support
+                    </a>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentModal(null)}
+                    className={cn(
+                      "inline-flex items-center justify-center rounded-[3px] border border-line px-4 py-2.5 text-[11px] font-medium tracking-[0.14em] text-soft uppercase transition-colors hover:bg-white/5",
+                      paymentModal.state === "success" && !paymentModal.whatsappUrl
+                        ? "flex-1"
+                        : "",
+                    )}
+                  >
+                    Close
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
