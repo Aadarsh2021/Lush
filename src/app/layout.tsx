@@ -109,7 +109,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: "/",
     siteName: "Lush Software Development",
-    title: "Lush Software Development | Digital experiences, beautifully engineered",
+    title: "Lush Software Development | Premium Website & App Development Studio in Delhi",
     description:
       "A premium website and mobile application development studio in New Delhi. Exceptional websites, e-commerce platforms and custom digital products.",
     images: [
@@ -123,7 +123,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lush Software Development | Premium Digital Studio, New Delhi",
+    title: "Lush Software Development | Premium Website & App Development Studio in Delhi",
     description:
       "Websites, e-commerce and mobile applications, designed with intent and engineered for performance.",
     images: ["/images/og-logo.png"],
