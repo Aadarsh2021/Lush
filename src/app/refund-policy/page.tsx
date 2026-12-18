@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ArrowUpRight, Mail, RefreshCw } from "lucide-react";
 import { SubpageShell } from "@/components/SubpageShell";
 import { CONTACT } from "@/lib/contact";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Refund & Cancellation Policy",
   description:
     "Refund and Cancellation Policy for bookings and project payments made with Lush Software Development.",
-  alternates: { canonical: "/refund-policy" },
-};
+  path: "/refund-policy",
+});
 
 const SECTIONS = [
   {
@@ -35,6 +36,11 @@ const SECTIONS = [
 ];
 
 export default function RefundPolicyPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Refund & Cancellation Policy", path: "/refund-policy" },
+  ]);
+
   return (
     <SubpageShell
       eyebrow="Legal · Refunds"
@@ -42,6 +48,10 @@ export default function RefundPolicyPage() {
       subtitle="Clear and transparent terms for online bookings and project milestones with Lush Software Development Pvt. Ltd."
       wide
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="grid gap-10 lg:grid-cols-12">
         <aside className="lg:col-span-4">
           <div className="sticky top-28 space-y-5 rounded-[6px] border border-line bg-[#0C0E12] p-6">

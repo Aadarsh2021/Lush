@@ -3,15 +3,21 @@ import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck } 
 import { SubpageShell } from "@/components/SubpageShell";
 import { StandaloneContactForm } from "@/components/StandaloneContactForm";
 import { CONTACT } from "@/lib/contact";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Contact",
   description:
     "Contact Lush Software Development in Greater Kailash-1, New Delhi — email info@lushsoftwaredevelopment.com, call +91 79999 99477, or send an enquiry.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Contact", path: "/contact" },
+  ]);
+
   return (
     <SubpageShell
       eyebrow="Contact · New Delhi"
@@ -19,6 +25,10 @@ export default function ContactPage() {
       subtitle="Reach out directly by email, phone, WhatsApp, or share your project details below for a fast, considered response."
       wide
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="grid gap-10 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <a

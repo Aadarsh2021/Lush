@@ -95,6 +95,10 @@ export function HiringPopup() {
           <img
             src="/images/hiring-popup.jpg"
             alt="Lush Software Development is hiring Female Business Development Executive — click to apply on WhatsApp"
+            width={1024}
+            height={1024}
+            loading="lazy"
+            decoding="async"
             className="block max-h-[85vh] w-full object-contain"
           />
         </a>

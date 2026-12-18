@@ -4,9 +4,11 @@ import { getSiteUrl } from "@/lib/site";
 
 export const revalidate = 300;
 
+const STATIC_LAST_MODIFIED = new Date("2026-12-18T00:00:00.000Z");
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
-  const lastModified = new Date();
+  const lastModified = STATIC_LAST_MODIFIED;
   const posts = await getPublishedBlogSlugs();
 
   const staticRoutes: MetadataRoute.Sitemap = [

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FloatingActions } from "@/components/FloatingActions";
@@ -9,6 +10,12 @@ import { LiveCatalogSections } from "@/components/LiveCatalogSections";
 import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default async function HomePage() {
   const [services, plans] = await Promise.all([

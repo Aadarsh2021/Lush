@@ -76,9 +76,6 @@ export const metadata: Metadata = {
   authors: [{ name: "Lush Software Development", url: SITE_URL }],
   creator: "Lush Software Development",
   publisher: "Lush Software Development",
-  alternates: {
-    canonical: "/",
-  },
   formatDetection: {
     telephone: true,
     email: true,
@@ -97,7 +94,8 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-48x48.png", sizes: "48x48", type: "image/png" },
       { url: "/icon-96x96.png", sizes: "96x96", type: "image/png" },
       { url: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
@@ -149,7 +147,12 @@ const jsonLd = {
       "@id": `${SITE_URL}/#organization`,
       name: "Lush Software Development",
       url: SITE_URL,
-      logo: `${SITE_URL}/images/lush-logo.png`,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/images/og-logo.png`,
+        width: 1200,
+        height: 630,
+      },
       image: `${SITE_URL}/images/og-logo.png`,
       description:
         "Website and mobile application development company in New Delhi, creating custom websites, e-commerce platforms, web platforms and mobile apps.",

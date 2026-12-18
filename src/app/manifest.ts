@@ -7,6 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Premium website, e-commerce, custom web platform, and mobile app development studio in New Delhi.",
     start_url: "/",
+    id: "/",
     display: "standalone",
     background_color: "#08090B",
     theme_color: "#08090B",
@@ -15,11 +16,13 @@ export default function manifest(): MetadataRoute.Manifest {
         src: "/icon-192x192.png",
         sizes: "192x192",
         type: "image/png",
+        purpose: "any",
       },
       {
         src: "/icon-512x512.png",
         sizes: "512x512",
         type: "image/png",
+        purpose: "any",
       },
       {
         src: "/images/favicon.svg",

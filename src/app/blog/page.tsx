@@ -5,21 +5,30 @@ import { BrandMark } from "@/components/ui";
 import { Footer } from "@/components/Footer";
 import { BlogFeed } from "@/components/BlogFeed";
 import { getPublishedBlogs } from "@/lib/catalog";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Blog & Digital Insights",
   description:
     "Guides on website development cost in Delhi, e-commerce with Razorpay & UPI, mobile apps, local SEO, and custom web software by Lush Software Development.",
-  alternates: { canonical: "/blog" },
-};
+  path: "/blog",
+});
 
 export default async function BlogIndexPage() {
   const posts = await getPublishedBlogs();
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Blog", path: "/blog" },
+  ]);
 
   return (
     <div className="relative min-h-screen bg-paper text-ink">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <header className="sticky top-0 z-40 border-b border-line bg-[#08090B]/90 backdrop-blur-xl">
         <div className="shell flex h-[72px] items-center justify-between gap-4">
           <BrandMark href="/" />

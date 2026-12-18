@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ArrowUpRight, Mail, ShieldCheck } from "lucide-react";
 import { SubpageShell } from "@/components/SubpageShell";
 import { CONTACT } from "@/lib/contact";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Privacy Policy",
   description:
     "Privacy Policy for Lush Software Development — how we collect, use, and protect your project enquiry and payment information.",
-  alternates: { canonical: "/privacy-policy" },
-};
+  path: "/privacy-policy",
+});
 
 const SECTIONS = [
   {
@@ -45,6 +46,11 @@ const SECTIONS = [
 ];
 
 export default function PrivacyPolicyPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Privacy Policy", path: "/privacy-policy" },
+  ]);
+
   return (
     <SubpageShell
       eyebrow="Legal · Privacy"
@@ -52,6 +58,10 @@ export default function PrivacyPolicyPage() {
       subtitle="Lush Software Development Pvt. Ltd., Greater Kailash-1, New Delhi — transparent handling of your enquiry and booking data."
       wide
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="grid gap-10 lg:grid-cols-12">
         <aside className="lg:col-span-4">
           <div className="sticky top-28 space-y-5 rounded-[6px] border border-line bg-[#0C0E12] p-6">

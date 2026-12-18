@@ -4,9 +4,16 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { SubpageShell } from "@/components/SubpageShell";
 import { getBlogBySlug } from "@/lib/catalog";
+import { buildBreadcrumbJsonLd } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site";
 
 export const revalidate = 300;
+
+function stripBrandSuffix(rawTitle: string): string {
+  return rawTitle
+    .replace(/\s*\|\s*Lush(?:\s+Software\s+Development|\s+Delhi)?\s*$/i, "")
+    .trim();
+}
 
 export async function generateMetadata({
   params,
@@ -23,7 +30,8 @@ export async function generateMetadata({
     };
   }
 
-  const title = post.meta_title || post.title;
+  const title = stripBrandSuffix(post.meta_title || post.title);
+  const fullTitle = `${title} | Lush Software Development`;
   const description = post.meta_description || post.excerpt;
   const ogImage = post.image_url || "/images/architecture.webp";
 
@@ -34,8 +42,10 @@ export async function generateMetadata({
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       type: "article",
+      locale: "en_IN",
+      siteName: "Lush Software Development",
       url: `/blog/${post.slug}`,
-      title,
+      title: fullTitle,
       description,
       publishedTime: post.published_at,
       modifiedTime: post.updated_at,
@@ -51,7 +61,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [ogImage],
     },
@@ -164,11 +174,19 @@ export default async function BlogArticlePage({
       name: "Lush Software Development",
       logo: {
         "@type": "ImageObject",
-        url: `${siteUrl}/images/lush-logo.png`,
+        url: `${siteUrl}/images/og-logo.png`,
+        width: 1200,
+        height: 630,
       },
     },
     image: imageUrl,
   };
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: post.title, path: `/blog/${post.slug}` },
+  ]);
 
   return (
     <SubpageShell
@@ -180,6 +198,10 @@ export default async function BlogArticlePage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c") }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
 
       <article className="space-y-7">
         {post.image_url ? (
@@ -187,6 +209,9 @@ export default async function BlogArticlePage({
             <img
               src={post.image_url}
               alt={post.title}
+              width={1200}
+              height={630}
+              decoding="async"
               className="max-h-[380px] w-full object-cover"
             />
           </div>

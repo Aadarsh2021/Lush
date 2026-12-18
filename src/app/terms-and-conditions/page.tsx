@@ -3,13 +3,14 @@ import Link from "next/link";
 import { ArrowUpRight, FileCheck2, Mail } from "lucide-react";
 import { SubpageShell } from "@/components/SubpageShell";
 import { CONTACT } from "@/lib/contact";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Terms & Conditions",
   description:
     "Terms and Conditions governing website, e-commerce, custom web, and mobile app development services by Lush Software Development.",
-  alternates: { canonical: "/terms-and-conditions" },
-};
+  path: "/terms-and-conditions",
+});
 
 const SECTIONS = [
   {
@@ -40,6 +41,11 @@ const SECTIONS = [
 ];
 
 export default function TermsAndConditionsPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Terms & Conditions", path: "/terms-and-conditions" },
+  ]);
+
   return (
     <SubpageShell
       eyebrow="Legal · Terms"
@@ -47,6 +53,10 @@ export default function TermsAndConditionsPage() {
       subtitle="Clear engagement terms for website, e-commerce, custom platform, and mobile app development."
       wide
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
+      />
       <div className="grid gap-10 lg:grid-cols-12">
         <aside className="lg:col-span-4">
           <div className="sticky top-28 space-y-5 rounded-[6px] border border-line bg-[#0C0E12] p-6">

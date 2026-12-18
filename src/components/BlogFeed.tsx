@@ -73,6 +73,9 @@ export function BlogFeed({ posts }: { posts: BlogPostItem[] }) {
             <img
               src={featured.image_url || "/images/architecture.webp"}
               alt={featured.title}
+              width={1200}
+              height={630}
+              decoding="async"
               className="h-64 w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] sm:h-80 lg:h-full lg:min-h-[360px]"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090B]/70 via-transparent to-transparent" />
@@ -144,6 +147,10 @@ export function BlogFeed({ posts }: { posts: BlogPostItem[] }) {
                   <img
                     src={post.image_url || "/images/architecture.webp"}
                     alt={post.title}
+                    width={1200}
+                    height={630}
+                    loading="lazy"
+                    decoding="async"
                     className="h-48 w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090B]/55 via-transparent to-transparent" />
