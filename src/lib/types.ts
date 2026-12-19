@@ -83,3 +83,25 @@ export type BlogPostItem = {
   created_at: string;
   updated_at: string;
 };
+
+export type NotificationType = "enquiry" | "payment";
+export type NotificationEmailStatus = "pending" | "sent" | "failed" | "skipped" | "unknown";
+export type NotificationEmailProvider = "resend" | "smtp";
+
+export type AdminNotificationItem = {
+  id: string;
+  type: NotificationType | string;
+  reference_id: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  is_archived: boolean;
+  email_status: NotificationEmailStatus | string;
+  email_provider: NotificationEmailProvider | string | null;
+  email_attempts: number;
+  email_error: string | null;
+  last_email_attempt_at: string | null;
+  email_sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+};

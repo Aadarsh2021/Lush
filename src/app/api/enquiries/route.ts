@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { buildWhatsAppEnquiryUrl, formatInr, getPlanByIdFromDb } from "@/lib/catalog";
 import { executeSql, hasDatabaseEnv } from "@/lib/db";
+import { createEnquiryNotification } from "@/lib/notifications";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -101,6 +102,23 @@ export async function POST(request: Request) {
         { error: "Failed to save enquiry to dashboard." },
         { status: 500 },
       );
+    }
+
+    // Create admin notification + send email (Resend primary, SMTP fallback).
+    // Never blocks or rolls back the saved enquiry if notification/email fails.
+    try {
+      await createEnquiryNotification({
+        enquiryId,
+        name,
+        email,
+        phone,
+        service,
+        budget: budgetLabel,
+        message,
+        submittedAt: new Date(),
+      });
+    } catch (notifyErr) {
+      console.error("[enquiries] notification delivery failed:", notifyErr);
     }
 
     const whatsappUrl = buildWhatsAppEnquiryUrl({

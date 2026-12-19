@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Bell,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -45,6 +46,7 @@ import type {
   ServiceItem,
 } from "@/lib/types";
 import { cn } from "@/utils/cn";
+import { NotificationBell } from "@/components/admin/NotificationBell";
 
 type Tab = "enquiries" | "payments" | "services" | "plans" | "blogs";
 const PAGE_SIZE = 10;
@@ -144,6 +146,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryItem | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentItem | null>(null);
+  const [bellRefreshKey, setBellRefreshKey] = useState(0);
   const [confirmModal, setConfirmModal] = useState<{
     title: string;
     description: string;
@@ -251,6 +254,7 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
       setServices(srvJson.services ?? []);
       setPlans(plnJson.plans ?? []);
       setBlogs(blgJson.blogs ?? []);
+      setBellRefreshKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
     } finally {
@@ -261,6 +265,36 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const openEnquiryById = useCallback(
+    (enquiryId: string) => {
+      const target = enquiries.find((item) => item.id === enquiryId);
+      if (target) {
+        setTab("enquiries");
+        setSelectedEnquiry(target);
+      }
+    },
+    [enquiries],
+  );
+
+  useEffect(() => {
+    if (enquiries.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const enquiryId = params.get("enquiryId");
+    if (!enquiryId) return;
+    const target = enquiries.find((item) => item.id === enquiryId);
+    if (target) {
+      setTab("enquiries");
+      setSelectedEnquiry(target);
+      params.delete("enquiryId");
+      const next = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        next ? `${window.location.pathname}?${next}` : window.location.pathname,
+      );
+    }
+  }, [enquiries]);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -864,6 +898,22 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
               );
             })}
           </nav>
+
+          <div className="mt-3 border-t border-line pt-3">
+            <Link
+              href="/admin/notifications"
+              title="Notifications"
+              className={cn(
+                "flex w-full items-center rounded-[4px] py-2 text-sm font-medium text-soft transition-colors hover:bg-[#14171C] hover:text-gold",
+                sidebarCollapsed ? "justify-center px-2" : "justify-between px-3",
+              )}
+            >
+              <span className="flex items-center gap-2.5">
+                <Bell className="size-4 shrink-0" />
+                {!sidebarCollapsed ? <span>Notifications</span> : null}
+              </span>
+            </Link>
+          </div>
         </div>
 
         <div className="space-y-2 border-t border-line pt-4">
@@ -924,6 +974,10 @@ export function AdminDashboard({ userEmail }: { userEmail: string }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <NotificationBell
+                onOpenEnquiry={openEnquiryById}
+                refreshKey={bellRefreshKey}
+              />
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-3.5 py-2 text-sm text-soft hover:border-gold/40">
                 <input
                   type="checkbox"
