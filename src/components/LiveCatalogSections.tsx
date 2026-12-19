@@ -33,6 +33,7 @@ export function LiveCatalogSections({
   }, []);
 
   useEffect(() => {
+    refreshCatalog();
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
         refreshCatalog();
