@@ -9,7 +9,7 @@ import { Hero } from "@/components/sections/Hero";
 import { LiveCatalogSections } from "@/components/LiveCatalogSections";
 import { getActivePlans, getActiveServices } from "@/lib/catalog";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: {

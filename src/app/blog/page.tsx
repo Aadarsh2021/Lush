@@ -7,7 +7,7 @@ import { BlogFeed } from "@/components/BlogFeed";
 import { getPublishedBlogs } from "@/lib/catalog";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Blog & Digital Insights",

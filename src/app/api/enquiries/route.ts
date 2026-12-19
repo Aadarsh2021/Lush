@@ -8,7 +8,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGITS = /^\d{7,15}$/;
 const ENQUIRY_WINDOW_MS = 10 * 60 * 1000;
-const ENQUIRY_MAX_REQUESTS = 10;
+const ENQUIRY_MAX_REQUESTS = 5;
 
 export async function POST(request: Request) {
   try {
