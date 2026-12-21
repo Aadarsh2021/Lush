@@ -10,7 +10,17 @@ const PHONE_DIGITS = /^\d{7,15}$/;
 const ORDER_WINDOW_MS = 10 * 60 * 1000;
 const ORDER_MAX_REQUESTS = 10;
 
+const PAYMENTS_ENABLED = false;
+
 export async function POST(request: Request) {
+  // Temporarily disabled pending separate Razorpay account approval.
+  if (!PAYMENTS_ENABLED) {
+    return NextResponse.json(
+      { error: "Online payments are temporarily disabled. Please submit a free enquiry instead." },
+      { status: 503 },
+    );
+  }
+
   try {
     const rate = checkRateLimit(
       `razorpay-order:${getClientIp(request)}`,

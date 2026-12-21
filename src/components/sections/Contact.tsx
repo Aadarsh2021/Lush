@@ -165,9 +165,11 @@ export function Contact({
   const selectedPlanGstInr = Math.round(selectedPlanBaseInr * 0.18);
   const selectedPlanTotalInr = selectedPlanBaseInr + selectedPlanGstInr;
 
-  const canPaySelectedPlan = Boolean(
-    selectedPlan && selectedPlan.allow_pay && selectedPlan.price_amount && selectedPlan.price_amount > 0,
-  );
+  // Pay Now temporarily disabled pending separate Razorpay account approval.
+  const canPaySelectedPlan = false;
+  // const canPaySelectedPlan = Boolean(
+  //   selectedPlan && selectedPlan.allow_pay && selectedPlan.price_amount && selectedPlan.price_amount > 0,
+  // );
   const canWithoutPaySelectedPlan = selectedPlan ? selectedPlan.allow_without_pay : true;
 
   const applyPreset = (service: ServiceValue, planId?: string) => {
@@ -1088,6 +1090,7 @@ export function Contact({
                           </button>
                         ) : null}
 
+                        {/* Pay Now button temporarily disabled & commented out
                         {canPaySelectedPlan ? (
                           <button
                             type="button"
@@ -1111,8 +1114,10 @@ export function Contact({
                             />
                           </button>
                         ) : null}
+                        */}
                       </div>
 
+                      {/* GST payable breakdown temporarily disabled & commented out
                       {values.paymentMode === "pay" && canPaySelectedPlan && selectedPlanBaseInr > 0 ? (
                         <div className="mt-3 rounded-[3px] border border-gold/25 bg-gold/[0.04] px-3.5 py-3 text-[12.5px]">
                           <div className="flex items-center justify-between text-muted">
@@ -1131,6 +1136,7 @@ export function Contact({
                           </div>
                         </div>
                       ) : null}
+                      */}
                     </div>
                   ) : null}
 
